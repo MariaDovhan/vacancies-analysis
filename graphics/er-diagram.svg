@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1420 860" width="1420" height="860" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 13px; fill: #475569; }
+      .table-header { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .col-pk { font-size: 11px; font-weight: 700; fill: #b45309; }
+      .col-fk { font-size: 11px; font-weight: 700; fill: #0369a1; }
+      .col-name { font-size: 12px; font-weight: 600; fill: #1e293b; }
+      .col-type { font-size: 11px; fill: #64748b; font-family: Consolas, monospace; }
+      .rel-line { stroke: #475569; stroke-width: 2; fill: none; }
+      .rel-card { font-size: 12px; font-weight: 700; fill: #0f172a; }
+      .rel-label { font-size: 11px; fill: #475569; font-weight: 600; }
+      .card-box { rx: 8px; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1420" height="860" fill="#ffffff" />
+
+  <!-- Header -->
+  <text x="40" y="42" class="title">ER Diagram — Entity-Relationship Model</text>
+  <text x="40" y="65" class="subtitle">Vacancies Analysis System (Entities: source, company, profession, experience, vacancy, requirement, vacancyRequirement)</text>
+
+  <!-- ================= ENTITY: source ================= -->
+  <g id="entity-source">
+    <rect x="50" y="100" width="280" height="145" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 50 100 L 330 100 A 8 8 0 0 1 330 134 L 50 134 Z" fill="#0284c7" />
+    <text x="65" y="123" class="table-header">source</text>
+
+    <!-- id -->
+    <text x="65" y="156" class="col-pk">PK</text>
+    <text x="95" y="156" class="col-name">id</text>
+    <text x="250" y="156" class="col-type">uuid</text>
+
+    <!-- name -->
+    <text x="95" y="178" class="col-name">name</text>
+    <text x="250" y="178" class="col-type">varchar</text>
+
+    <!-- feedUrl -->
+    <text x="95" y="200" class="col-name">feedUrl</text>
+    <text x="250" y="200" class="col-type">varchar</text>
+
+    <!-- format -->
+    <text x="95" y="222" class="col-name">format</text>
+    <text x="250" y="222" class="col-type">varchar</text>
+  </g>
+
+  <!-- ================= ENTITY: company ================= -->
+  <g id="entity-company">
+    <rect x="50" y="280" width="280" height="105" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 50 280 L 330 280 A 8 8 0 0 1 330 314 L 50 314 Z" fill="#0284c7" />
+    <text x="65" y="303" class="table-header">company</text>
+
+    <text x="65" y="336" class="col-pk">PK</text>
+    <text x="95" y="336" class="col-name">id</text>
+    <text x="250" y="336" class="col-type">uuid</text>
+
+    <text x="95" y="360" class="col-name">name</text>
+    <text x="250" y="360" class="col-type">varchar</text>
+  </g>
+
+  <!-- ================= ENTITY: profession ================= -->
+  <g id="entity-profession">
+    <rect x="50" y="420" width="280" height="105" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 50 420 L 330 420 A 8 8 0 0 1 330 454 L 50 454 Z" fill="#0284c7" />
+    <text x="65" y="443" class="table-header">profession</text>
+
+    <text x="65" y="476" class="col-pk">PK</text>
+    <text x="95" y="476" class="col-name">id</text>
+    <text x="250" y="476" class="col-type">uuid</text>
+
+    <text x="95" y="500" class="col-name">name</text>
+    <text x="250" y="500" class="col-type">varchar</text>
+  </g>
+
+  <!-- ================= ENTITY: experience ================= -->
+  <g id="entity-experience">
+    <rect x="50" y="560" width="280" height="105" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 50 560 L 330 560 A 8 8 0 0 1 330 594 L 50 594 Z" fill="#0284c7" />
+    <text x="65" y="583" class="table-header">experience</text>
+
+    <text x="65" y="616" class="col-pk">PK</text>
+    <text x="95" y="616" class="col-name">id</text>
+    <text x="250" y="616" class="col-type">uuid</text>
+
+    <text x="95" y="640" class="col-name">name</text>
+    <text x="250" y="640" class="col-type">varchar</text>
+  </g>
+
+  <!-- ================= ENTITY: vacancy ================= -->
+  <g id="entity-vacancy">
+    <rect x="490" y="100" width="370" height="570" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="2" />
+    <path d="M 490 100 L 860 100 A 8 8 0 0 1 860 134 L 490 134 Z" fill="#1d4ed8" />
+    <text x="505" y="123" class="table-header">vacancy</text>
+
+    <!-- PK -->
+    <text x="505" y="156" class="col-pk">PK</text>
+    <text x="535" y="156" class="col-name">id</text>
+    <text x="770" y="156" class="col-type">uuid</text>
+
+    <!-- FKs -->
+    <text x="505" y="180" class="col-fk">FK</text>
+    <text x="535" y="180" class="col-name">sourceId</text>
+    <text x="770" y="180" class="col-type">uuid</text>
+
+    <text x="505" y="204" class="col-fk">FK</text>
+    <text x="535" y="204" class="col-name">companyId</text>
+    <text x="770" y="204" class="col-type">uuid</text>
+
+    <text x="505" y="228" class="col-fk">FK</text>
+    <text x="535" y="228" class="col-name">professionId</text>
+    <text x="770" y="228" class="col-type">uuid</text>
+
+    <text x="505" y="252" class="col-fk">FK</text>
+    <text x="535" y="252" class="col-name">experienceId</text>
+    <text x="770" y="252" class="col-type">uuid</text>
+
+    <!-- Attributes -->
+    <text x="535" y="280" class="col-name">title</text>
+    <text x="770" y="280" class="col-type">varchar</text>
+
+    <text x="535" y="304" class="col-name">description</text>
+    <text x="770" y="304" class="col-type">text</text>
+
+    <text x="535" y="328" class="col-name">url</text>
+    <text x="770" y="328" class="col-type">varchar</text>
+
+    <text x="535" y="352" class="col-name">employmentType</text>
+    <text x="770" y="352" class="col-type">varchar</text>
+
+    <text x="535" y="376" class="col-name">locationType</text>
+    <text x="770" y="376" class="col-type">varchar</text>
+
+    <text x="535" y="400" class="col-name">country</text>
+    <text x="770" y="400" class="col-type">varchar</text>
+
+    <text x="535" y="424" class="col-name">city</text>
+    <text x="770" y="424" class="col-type">varchar</text>
+
+    <text x="535" y="450" class="col-name">minSalary</text>
+    <text x="770" y="450" class="col-type">decimal</text>
+
+    <text x="535" y="474" class="col-name">maxSalary</text>
+    <text x="770" y="474" class="col-type">decimal</text>
+
+    <text x="535" y="498" class="col-name">salaryCurrency</text>
+    <text x="770" y="498" class="col-type">varchar</text>
+
+    <text x="535" y="524" class="col-name">publishedAt</text>
+    <text x="770" y="524" class="col-type">timestamp</text>
+
+    <text x="535" y="548" class="col-name">importedAt</text>
+    <text x="770" y="548" class="col-type">timestamp</text>
+  </g>
+
+  <!-- ================= ENTITY: vacancyRequirement (Junction) ================= -->
+  <g id="entity-vacancyRequirement">
+    <rect x="1020" y="210" width="350" height="140" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2" />
+    <path d="M 1020 210 L 1370 210 A 8 8 0 0 1 1370 244 L 1020 244 Z" fill="#7c3aed" />
+    <text x="1035" y="233" class="table-header">vacancyRequirement</text>
+
+    <!-- vacancyId PK, FK -->
+    <text x="1035" y="270" class="col-pk">PK</text>
+    <text x="1060" y="270" class="col-fk">FK</text>
+    <text x="1090" y="270" class="col-name">vacancyId</text>
+    <text x="1300" y="270" class="col-type">uuid</text>
+
+    <!-- requirementId PK, FK -->
+    <text x="1035" y="300" class="col-pk">PK</text>
+    <text x="1060" y="300" class="col-fk">FK</text>
+    <text x="1090" y="300" class="col-name">requirementId</text>
+    <text x="1300" y="300" class="col-type">uuid</text>
+  </g>
+
+  <!-- ================= ENTITY: requirement ================= -->
+  <g id="entity-requirement">
+    <rect x="1020" y="450" width="350" height="135" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 1020 450 L 1370 450 A 8 8 0 0 1 1370 484 L 1020 484 Z" fill="#0284c7" />
+    <text x="1035" y="473" class="table-header">requirement</text>
+
+    <text x="1035" y="508" class="col-pk">PK</text>
+    <text x="1070" y="508" class="col-name">id</text>
+    <text x="1300" y="508" class="col-type">uuid</text>
+
+    <text x="1070" y="534" class="col-name">name</text>
+    <text x="1300" y="534" class="col-type">varchar</text>
+
+    <text x="1070" y="558" class="col-name">category</text>
+    <text x="1300" y="558" class="col-type">varchar</text>
+  </g>
+
+  <!-- ================= RELATIONSHIPS ================= -->
+
+  <!-- source -> vacancy (1:N) -->
+  <line x1="330" y1="180" x2="490" y2="180" class="rel-line" />
+  <text x="345" y="172" class="rel-card">1</text>
+  <text x="472" y="172" class="rel-card">N</text>
+  <text x="410" y="172" text-anchor="middle" class="rel-label">1:N</text>
+
+  <!-- company -> vacancy (1:N) -->
+  <line x1="330" y1="332" x2="490" y2="332" class="rel-line" />
+  <text x="345" y="324" class="rel-card">1</text>
+  <text x="472" y="324" class="rel-card">N</text>
+  <text x="410" y="324" text-anchor="middle" class="rel-label">1:N</text>
+
+  <!-- profession -> vacancy (1:N) -->
+  <line x1="330" y1="472" x2="490" y2="472" class="rel-line" />
+  <text x="345" y="464" class="rel-card">1</text>
+  <text x="472" y="464" class="rel-card">N</text>
+  <text x="410" y="464" text-anchor="middle" class="rel-label">1:N</text>
+
+  <!-- experience -> vacancy (1:N) -->
+  <line x1="330" y1="612" x2="490" y2="612" class="rel-line" />
+  <text x="345" y="604" class="rel-card">1</text>
+  <text x="472" y="604" class="rel-card">N</text>
+  <text x="410" y="604" text-anchor="middle" class="rel-label">1:N</text>
+
+  <!-- vacancy -> vacancyRequirement (1:N) -->
+  <line x1="860" y1="280" x2="1020" y2="280" class="rel-line" />
+  <text x="875" y="272" class="rel-card">1</text>
+  <text x="1002" y="272" class="rel-card">N</text>
+  <text x="940" y="272" text-anchor="middle" class="rel-label">1:N</text>
+
+  <!-- requirement -> vacancyRequirement (1:N) -->
+  <line x1="1195" y1="450" x2="1195" y2="350" class="rel-line" />
+  <text x="1205" y="435" class="rel-card">1</text>
+  <text x="1205" y="365" class="rel-card">N</text>
+  <text x="1225" y="405" class="rel-label">1:N</text>
+
+  <!-- Legend / Info Note -->
+  <rect x="50" y="720" width="1320" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="75" y="748" font-size="13" font-weight="700" fill="#0f172a">Cardinality &amp; Mapping Legend:</text>
+  <text x="75" y="772" font-size="12" fill="#334155">• <tspan font-weight="600">source - vacancy (1:N)</tspan> | <tspan font-weight="600">company - vacancy (1:N)</tspan> | <tspan font-weight="600">profession - vacancy (1:N)</tspan> | <tspan font-weight="600">experience - vacancy (1:N)</tspan></text>
+  <text x="75" y="794" font-size="12" fill="#334155">• <tspan font-weight="600">vacancy - requirement (M:N)</tspan> resolved via junction entity <tspan font-weight="600">vacancyRequirement</tspan> (<tspan font-weight="600">vacancy - vacancyRequirement (1:N)</tspan>, <tspan font-weight="600">requirement - vacancyRequirement (1:N)</tspan>)</text>
+</svg>

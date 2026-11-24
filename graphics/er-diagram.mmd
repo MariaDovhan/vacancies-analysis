@@ -1,0 +1,60 @@
+erDiagram
+    SOURCE ||--o{ VACANCY : "1:N"
+    COMPANY ||--o{ VACANCY : "1:N"
+    PROFESSION ||--o{ VACANCY : "1:N"
+    EXPERIENCE ||--o{ VACANCY : "1:N"
+    VACANCY ||--o{ VACANCY_REQUIREMENT : "1:N"
+    REQUIREMENT ||--o{ VACANCY_REQUIREMENT : "1:N"
+
+    SOURCE {
+        uuid id PK
+        string name
+        string feedUrl
+        string format
+    }
+
+    COMPANY {
+        uuid id PK
+        string name
+    }
+
+    PROFESSION {
+        uuid id PK
+        string name
+    }
+
+    EXPERIENCE {
+        uuid id PK
+        string name
+    }
+
+    REQUIREMENT {
+        uuid id PK
+        string name
+        string category
+    }
+
+    VACANCY {
+        uuid id PK
+        uuid sourceId FK
+        uuid companyId FK
+        uuid professionId FK
+        uuid experienceId FK
+        string title
+        string description
+        string url
+        string employmentType
+        string locationType
+        string country
+        string city
+        decimal minSalary
+        decimal maxSalary
+        string salaryCurrency
+        timestamp publishedAt
+        timestamp importedAt
+    }
+
+    VACANCY_REQUIREMENT {
+        uuid vacancyId FK
+        uuid requirementId FK
+    }
