@@ -15,7 +15,7 @@ Market module - основна бізнес-логіка роботи з рин�
 
 Analytics module - обчислення загальної ринкової статистики та збереження агрегованих результатів;
 
-Scheduled-jobs module - запускає регулярні фонові задачі та викликає відповідні модулі для імпорту вакансій і перерахунку аналітичних таданих та профілів;
+Scheduled-jobs module - запускає регулярні фонові задачі та викликає відповідні модулі для імпорту вакансій і перерахунку аналітичних даних та профілів;
 
 Prisma module - забезпечує доступ до Postgresql, використовується бізнес-модулями для читання та запису даних.
 
@@ -25,23 +25,31 @@ Prisma module - забезпечує доступ до Postgresql, викори�
 - profession - професія (атрибути: id, name)
 - experience - рівень досвіду (атрибути: id, name)
 - requirement - вимога (атрибути: id, name, category)
-- vacancy - вакансія (атрибути: id, sourceId, companyId, professionId, experienceId, title, description, url, employmentType, locationType, Country, cuty, minSalary, maxSalary, salaryCurrency, publishedAt, importedAt)
-- vacancyRequirement - вмога конкретної вакансії (атрибути: vacancyId, requirementId)
+- vacancy - вакансія (атрибути: id, sourceId, companyId, professionId, experienceId, title, description, url, employmentType, locationType, Country, city, minSalary, maxSalary, salaryCurrency, publishedAt, importedAt)
+- vacancyRequirement - вимога конкретної вакансії (атрибути: vacancyId, requirementId)
+- marketProfile - готовий профіль для комбінації професії та рівня досвіду (атрибути: id, professionId, experienceLevelId, vacancyCount, calculatedAt)
+- marketProfileRequirement - агрегація вимог для конкретного профілю (атрибути: marketProfileId, requirementId, vacancyCount, frequency)
+- analyticsSnapshot - результат розрахунку загальної статистики (атрибути: id, calculatedAt, periodStart, periodEnd)
+- analyticsMetric - агреговані показники відповідного знімка (атрибути: id, snapshotId, metricType, featureType, featureName, featureValue)
 
 |Зв'язок|Кардинальність|
 |---|---|
 |source-vacancy|1:N|
-|companu-vacancy|1:N|
+|company-vacancy|1:N|
 |profession-vacancy|1:N|
 |experience-vacancy|1:N|
-|vacancy-requirement|M:N|
 |vacancy-vacancyRequirement|1:N|
 |requirement-vacancyRequirement|1:N|
+|profession-marketProfile|1:N|
+|experienceLevel-marketProfile|1:N|
+|marketProfile-marketProfileRequirement|1:N|
+|requirement-marketProfileRequirement|1:N|
+|analyticsSnapshot-analyticsMetric|1:N|
 
 **Взаємодія модулів та даних**
 - Scheduled-jobs викликає ingestion module для отримання вакансій з зовнішніх джерел та їх оновлення в бд
 - Ingestion після нормалізації отриманих з зовнішніх джерел даних записує вакансії в бд через prisma module.
-- Schedule-jobs після оновлення даних в бд викликає market та analytics модулі для перерахунку похідних даних.
+- Scheduled-jobs після оновлення даних в бд викликає market та analytics модулі для перерахунку похідних даних.
 - Market читає вакансії та вимоги з бд через prisma, формує профілі вимог і зберігає результати їх розрахунку також через prisma.
 - Analytics читає дані вакансій та вимог через prisma, обчислює агреговану статистику та зберігає результати в бд також через prisma.
 - API-контролери market та analytics модулів приймають запити клієнта, викликають відповідну бізнес-логіку для визначення які саме дані повернути (який профіль чи загальну статистику) та повертають результати з бд через prisma.
@@ -50,6 +58,8 @@ Prisma module - забезпечує доступ до Postgresql, викори�
 Створити усі необхідні конфігураційні файли, файли для стилю, githooks на commit/push, мінімальний smoke-тест, який лише доводить, що frontend і backend запускаються. Запуск команд буде виконуватися механізмами npm.
 
 Переконатися що усі залежності не суперечать одна одній, не формують вразливості, не є зайвими і застосовуються чи будуть застосовані.
+
+Відповідно до моделі взаємодії модулів створити автоматичну перевірку на відсутність заборонених імпортів між модулями ESLint no-restricted-imports.
 
 Створити діаграму архітектури даної системи відповідно до архітектурних рішень за моделлю C4 рівня 2 щоб вона була читабельною і компоненти не накладалися, додати її до папки ..\\..\\graphics.
 
@@ -60,8 +70,9 @@ Prisma module - забезпечує доступ до Postgresql, викори�
 Після виконання зробити коміт зі співавтором з іменем ші-агента та поштою <ім'я агента@example.com>.
 
 ## Що не робити
-Не потрібно реалізовувати жодний функціонал програми: ні будь-яку бізнес логіку з предметної області, ні тестовий функціонал\
-Не створювати жодних моделей чи типів даних, адже їх структура ще не відома\
+Не потрібно реалізовувати жодний функціонал програми: ні будь-яку бізнес логіку з предметної області, ні тестовий функціонал
+
+Не створювати Prisma-моделей чи TypeScript-типів даних, наразі дані буде описано лише в spec.md та в er-моделі
 
 ## Критерії прийняття
 - Проєкт запускається без помилок
