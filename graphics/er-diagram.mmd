@@ -5,6 +5,11 @@ erDiagram
     EXPERIENCE ||--o{ VACANCY : "1:N"
     VACANCY ||--o{ VACANCY_REQUIREMENT : "1:N"
     REQUIREMENT ||--o{ VACANCY_REQUIREMENT : "1:N"
+    PROFESSION ||--o{ MARKET_PROFILE : "1:N"
+    EXPERIENCE ||--o{ MARKET_PROFILE : "1:N (experienceLevelId)"
+    MARKET_PROFILE ||--o{ MARKET_PROFILE_REQUIREMENT : "1:N"
+    REQUIREMENT ||--o{ MARKET_PROFILE_REQUIREMENT : "1:N"
+    ANALYTICS_SNAPSHOT ||--o{ ANALYTICS_METRIC : "1:N"
 
     SOURCE {
         uuid id PK
@@ -45,7 +50,7 @@ erDiagram
         string url
         string employmentType
         string locationType
-        string country
+        string Country
         string city
         decimal minSalary
         decimal maxSalary
@@ -55,6 +60,37 @@ erDiagram
     }
 
     VACANCY_REQUIREMENT {
-        uuid vacancyId FK
-        uuid requirementId FK
+        uuid vacancyId PK,FK
+        uuid requirementId PK,FK
+    }
+
+    MARKET_PROFILE {
+        uuid id PK
+        uuid professionId FK
+        uuid experienceLevelId FK
+        int vacancyCount
+        timestamp calculatedAt
+    }
+
+    MARKET_PROFILE_REQUIREMENT {
+        uuid marketProfileId PK,FK
+        uuid requirementId PK,FK
+        int vacancyCount
+        decimal frequency
+    }
+
+    ANALYTICS_SNAPSHOT {
+        uuid id PK
+        timestamp calculatedAt
+        timestamp periodStart
+        timestamp periodEnd
+    }
+
+    ANALYTICS_METRIC {
+        uuid id PK
+        uuid snapshotId FK
+        string metricType
+        string featureType
+        string featureName
+        decimal featureValue
     }

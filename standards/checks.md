@@ -1,4 +1,4 @@
-﻿# Перелік перевірок якості проєкту
+# Перелік перевірок якості проєкту
 
 Цей документ визначає стандартизований перелік перевірок для контролю якості коду, безпеки залежностей та працездатності застосунку. Перевірки виконуються за допомогою стандартних механізмів NodeJS та `npm` (без використання Makefile) і є обов'язковими відповідно до [definition_of_done.md](definition_of_done.md).
 
@@ -15,8 +15,8 @@
 | 5 | **Smoke-тестування** | `npm run test` | Запуск мінімальних smoke-тестів компонентів (`@vacancies-analysis/backend`, `@vacancies-analysis/frontend`) | Усі тести пройдено (`passed`), відсутність збоїв |
 | 6 | **Збірка проєкту** | `npm run build` | Компіляція бекенду (`nest build`) та збірка фронтенду (`tsc -b && vite build`) | Директорії `dist/` сформовано успішно, помилок типів немає |
 | 7 | **Комплексна перевірка** | `npm run check` | Послідовний запуск: `format:check` ➔ `lint` ➔ `test` ➔ `build` | Усі 4 етапи завершуються з кодом 0 |
-| 8 | **Аудит безпеки залежностей** | `npm audit` | Сканування дерева залежностей на наявність відомих вразливостей | `found 0 vulnerabilities` (код 0) |
-| 9 | **Валідація схеми Prisma** | `npx --workspace=@vacancies-analysis/backend prisma validate` | Перевірка коректності синтаксису схеми бази даних `schema.prisma` | `The schema at prisma\schema.prisma is valid` (код 0) |
+| 9 | **Аудит безпеки залежностей** | `npm audit` | Сканування дерева залежностей на наявність відомих вразливостей | `found 0 vulnerabilities` (код 0) |
+| 10 | **Валідація схеми Prisma** | `npx --workspace=@vacancies-analysis/backend prisma validate` | Перевірка коректності синтаксису схеми бази даних `schema.prisma` | `The schema at prisma\schema.prisma is valid` (код 0) |
 
 ---
 

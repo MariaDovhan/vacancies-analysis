@@ -50,7 +50,7 @@ entity "vacancy" as vacancy {
   * url : varchar
   * employmentType : varchar
   * locationType : varchar
-  * country : varchar
+  * Country : varchar
   * city : varchar
   minSalary : decimal
   maxSalary : decimal
@@ -64,11 +64,50 @@ entity "vacancyRequirement" as vacancyRequirement {
   * requirementId : uuid <<PK, FK>>
 }
 
+entity "marketProfile" as marketProfile {
+  * id : uuid <<PK>>
+  --
+  * professionId : uuid <<FK>>
+  * experienceLevelId : uuid <<FK>>
+  * vacancyCount : int
+  * calculatedAt : timestamp
+}
+
+entity "marketProfileRequirement" as marketProfileRequirement {
+  * marketProfileId : uuid <<PK, FK>>
+  * requirementId : uuid <<PK, FK>>
+  * vacancyCount : int
+  * frequency : decimal
+}
+
+entity "analyticsSnapshot" as analyticsSnapshot {
+  * id : uuid <<PK>>
+  --
+  * calculatedAt : timestamp
+  * periodStart : timestamp
+  * periodEnd : timestamp
+}
+
+entity "analyticsMetric" as analyticsMetric {
+  * id : uuid <<PK>>
+  --
+  * snapshotId : uuid <<FK>>
+  * metricType : varchar
+  * featureType : varchar
+  * featureName : varchar
+  * featureValue : decimal
+}
+
 source ||..o{ vacancy : "1:N"
 company ||..o{ vacancy : "1:N"
 profession ||..o{ vacancy : "1:N"
 experience ||..o{ vacancy : "1:N"
 vacancy ||..o{ vacancyRequirement : "1:N"
 requirement ||..o{ vacancyRequirement : "1:N"
+profession ||..o{ marketProfile : "1:N"
+experience ||..o{ marketProfile : "1:N"
+marketProfile ||..o{ marketProfileRequirement : "1:N"
+requirement ||..o{ marketProfileRequirement : "1:N"
+analyticsSnapshot ||..o{ analyticsMetric : "1:N"
 
 @enduml
