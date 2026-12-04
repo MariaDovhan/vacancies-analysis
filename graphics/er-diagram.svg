@@ -1,0 +1,345 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1080" width="1640" height="1080" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 13px; fill: #475569; }
+      .table-header { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .col-pk { font-size: 11px; font-weight: 700; fill: #b45309; }
+      .col-fk { font-size: 11px; font-weight: 700; fill: #0369a1; }
+      .col-name { font-size: 12px; font-weight: 600; fill: #1e293b; }
+      .col-type { font-size: 11px; fill: #64748b; font-family: Consolas, monospace; }
+      .rel-line { stroke: #475569; stroke-width: 2; fill: none; }
+      .rel-card { font-size: 12px; font-weight: 700; fill: #0f172a; }
+      .rel-label { font-size: 11px; fill: #475569; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1640" height="1080" fill="#ffffff" />
+
+  <!-- Header -->
+  <text x="40" y="42" class="title">ER Diagram — Entity-Relationship Model</text>
+  <text x="40" y="65" class="subtitle">Vacancies Analysis System (11 entities: Ingestion, Market Profiles, Analytics Snapshots)</text>
+
+  <!-- ================= LEFT COLUMN: Lookup / Dimension Entities ================= -->
+  <!-- source -->
+  <g id="entity-source">
+    <rect x="40" y="95" width="260" height="140" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 40 95 L 300 95 A 8 8 0 0 1 300 129 L 40 129 Z" fill="#0284c7" />
+    <text x="55" y="118" class="table-header">source</text>
+    <text x="55" y="150" class="col-pk">PK</text>
+    <text x="85" y="150" class="col-name">id</text>
+    <text x="225" y="150" class="col-type">uuid</text>
+    <text x="85" y="172" class="col-name">name</text>
+    <text x="225" y="172" class="col-type">varchar</text>
+    <text x="85" y="194" class="col-name">feedUrl</text>
+    <text x="225" y="194" class="col-type">varchar</text>
+    <text x="85" y="216" class="col-name">format</text>
+    <text x="225" y="216" class="col-type">varchar</text>
+  </g>
+
+  <!-- company -->
+  <g id="entity-company">
+    <rect x="40" y="265" width="260" height="100" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 40 265 L 300 265 A 8 8 0 0 1 300 299 L 40 299 Z" fill="#0284c7" />
+    <text x="55" y="288" class="table-header">company</text>
+    <text x="55" y="320" class="col-pk">PK</text>
+    <text x="85" y="320" class="col-name">id</text>
+    <text x="225" y="320" class="col-type">uuid</text>
+    <text x="85" y="344" class="col-name">name</text>
+    <text x="225" y="344" class="col-type">varchar</text>
+  </g>
+
+  <!-- profession -->
+  <g id="entity-profession">
+    <rect x="40" y="405" width="260" height="100" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 40 405 L 300 405 A 8 8 0 0 1 300 439 L 40 439 Z" fill="#0284c7" />
+    <text x="55" y="428" class="table-header">profession</text>
+    <text x="55" y="460" class="col-pk">PK</text>
+    <text x="85" y="460" class="col-name">id</text>
+    <text x="225" y="460" class="col-type">uuid</text>
+    <text x="85" y="484" class="col-name">name</text>
+    <text x="225" y="484" class="col-type">varchar</text>
+  </g>
+
+  <!-- experience -->
+  <g id="entity-experience">
+    <rect x="40" y="545" width="260" height="100" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 40 545 L 300 545 A 8 8 0 0 1 300 579 L 40 579 Z" fill="#0284c7" />
+    <text x="55" y="568" class="table-header">experience</text>
+    <text x="55" y="600" class="col-pk">PK</text>
+    <text x="85" y="600" class="col-name">id</text>
+    <text x="225" y="600" class="col-type">uuid</text>
+    <text x="85" y="624" class="col-name">name</text>
+    <text x="225" y="624" class="col-type">varchar</text>
+  </g>
+
+  <!-- ================= CENTER COLUMN: Core Vacancy & Market Profile ================= -->
+  <!-- vacancy -->
+  <g id="entity-vacancy">
+    <rect x="440" y="95" width="350" height="510" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="2" />
+    <path d="M 440 95 L 790 95 A 8 8 0 0 1 790 129 L 440 129 Z" fill="#1d4ed8" />
+    <text x="455" y="118" class="table-header">vacancy</text>
+
+    <text x="455" y="150" class="col-pk">PK</text>
+    <text x="485" y="150" class="col-name">id</text>
+    <text x="705" y="150" class="col-type">uuid</text>
+
+    <text x="455" y="174" class="col-fk">FK</text>
+    <text x="485" y="174" class="col-name">sourceId</text>
+    <text x="705" y="174" class="col-type">uuid</text>
+
+    <text x="455" y="198" class="col-fk">FK</text>
+    <text x="485" y="198" class="col-name">companyId</text>
+    <text x="705" y="198" class="col-type">uuid</text>
+
+    <text x="455" y="222" class="col-fk">FK</text>
+    <text x="485" y="222" class="col-name">professionId</text>
+    <text x="705" y="222" class="col-type">uuid</text>
+
+    <text x="455" y="246" class="col-fk">FK</text>
+    <text x="485" y="246" class="col-name">experienceId</text>
+    <text x="705" y="246" class="col-type">uuid</text>
+
+    <text x="485" y="272" class="col-name">title</text>
+    <text x="705" y="272" class="col-type">varchar</text>
+
+    <text x="485" y="295" class="col-name">description</text>
+    <text x="705" y="295" class="col-type">text</text>
+
+    <text x="485" y="318" class="col-name">url</text>
+    <text x="705" y="318" class="col-type">varchar</text>
+
+    <text x="485" y="341" class="col-name">employmentType</text>
+    <text x="705" y="341" class="col-type">varchar</text>
+
+    <text x="485" y="364" class="col-name">locationType</text>
+    <text x="705" y="364" class="col-type">varchar</text>
+
+    <text x="485" y="387" class="col-name">Country</text>
+    <text x="705" y="387" class="col-type">varchar</text>
+
+    <text x="485" y="410" class="col-name">city</text>
+    <text x="705" y="410" class="col-type">varchar</text>
+
+    <text x="485" y="433" class="col-name">minSalary</text>
+    <text x="705" y="433" class="col-type">decimal</text>
+
+    <text x="485" y="456" class="col-name">maxSalary</text>
+    <text x="705" y="456" class="col-type">decimal</text>
+
+    <text x="485" y="479" class="col-name">salaryCurrency</text>
+    <text x="705" y="479" class="col-type">varchar</text>
+
+    <text x="485" y="502" class="col-name">publishedAt</text>
+    <text x="705" y="502" class="col-type">timestamp</text>
+
+    <text x="485" y="525" class="col-name">importedAt</text>
+    <text x="705" y="525" class="col-type">timestamp</text>
+  </g>
+
+  <!-- marketProfile -->
+  <g id="entity-marketProfile">
+    <rect x="440" y="655" width="350" height="175" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
+    <path d="M 440 655 L 790 655 A 8 8 0 0 1 790 689 L 440 689 Z" fill="#0f766e" />
+    <text x="455" y="678" class="table-header">marketProfile</text>
+
+    <text x="455" y="710" class="col-pk">PK</text>
+    <text x="485" y="710" class="col-name">id</text>
+    <text x="705" y="710" class="col-type">uuid</text>
+
+    <text x="455" y="734" class="col-fk">FK</text>
+    <text x="485" y="734" class="col-name">professionId</text>
+    <text x="705" y="734" class="col-type">uuid</text>
+
+    <text x="455" y="758" class="col-fk">FK</text>
+    <text x="485" y="758" class="col-name">experienceLevelId</text>
+    <text x="705" y="758" class="col-type">uuid</text>
+
+    <text x="485" y="782" class="col-name">vacancyCount</text>
+    <text x="705" y="782" class="col-type">int</text>
+
+    <text x="485" y="806" class="col-name">calculatedAt</text>
+    <text x="705" y="806" class="col-type">timestamp</text>
+  </g>
+
+  <!-- ================= RIGHT COLUMN: Requirements & Analytics ================= -->
+  <!-- vacancyRequirement -->
+  <g id="entity-vacancyRequirement">
+    <rect x="920" y="135" width="340" height="115" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2" />
+    <path d="M 920 135 L 1260 135 A 8 8 0 0 1 1260 169 L 920 169 Z" fill="#7c3aed" />
+    <text x="935" y="158" class="table-header">vacancyRequirement</text>
+
+    <text x="935" y="192" class="col-pk">PK</text>
+    <text x="960" y="192" class="col-fk">FK</text>
+    <text x="990" y="192" class="col-name">vacancyId</text>
+    <text x="1195" y="192" class="col-type">uuid</text>
+
+    <text x="935" y="218" class="col-pk">PK</text>
+    <text x="960" y="218" class="col-fk">FK</text>
+    <text x="990" y="218" class="col-name">requirementId</text>
+    <text x="1195" y="218" class="col-type">uuid</text>
+  </g>
+
+  <!-- requirement -->
+  <g id="entity-requirement">
+    <rect x="1310" y="340" width="290" height="125" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+    <path d="M 1310 340 L 1600 340 A 8 8 0 0 1 1600 374 L 1310 374 Z" fill="#0284c7" />
+    <text x="1325" y="363" class="table-header">requirement</text>
+
+    <text x="1325" y="396" class="col-pk">PK</text>
+    <text x="1355" y="396" class="col-name">id</text>
+    <text x="1530" y="396" class="col-type">uuid</text>
+
+    <text x="1355" y="420" class="col-name">name</text>
+    <text x="1530" y="420" class="col-type">varchar</text>
+
+    <text x="1355" y="444" class="col-name">category</text>
+    <text x="1530" y="444" class="col-type">varchar</text>
+  </g>
+
+  <!-- marketProfileRequirement -->
+  <g id="entity-marketProfileRequirement">
+    <rect x="920" y="545" width="340" height="155" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2" />
+    <path d="M 920 545 L 1260 545 A 8 8 0 0 1 1260 579 L 920 579 Z" fill="#7c3aed" />
+    <text x="935" y="568" class="table-header">marketProfileRequirement</text>
+
+    <text x="935" y="602" class="col-pk">PK</text>
+    <text x="960" y="602" class="col-fk">FK</text>
+    <text x="990" y="602" class="col-name">marketProfileId</text>
+    <text x="1195" y="602" class="col-type">uuid</text>
+
+    <text x="935" y="628" class="col-pk">PK</text>
+    <text x="960" y="628" class="col-fk">FK</text>
+    <text x="990" y="628" class="col-name">requirementId</text>
+    <text x="1195" y="628" class="col-type">uuid</text>
+
+    <text x="990" y="654" class="col-name">vacancyCount</text>
+    <text x="1195" y="654" class="col-type">int</text>
+
+    <text x="990" y="678" class="col-name">frequency</text>
+    <text x="1195" y="678" class="col-type">decimal</text>
+  </g>
+
+  <!-- ================= BOTTOM ROW: Analytics ================= -->
+  <!-- analyticsSnapshot -->
+  <g id="entity-analyticsSnapshot">
+    <rect x="40" y="750" width="300" height="145" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="2" />
+    <path d="M 40 750 L 340 750 A 8 8 0 0 1 340 784 L 40 784 Z" fill="#b45309" />
+    <text x="55" y="773" class="table-header">analyticsSnapshot</text>
+
+    <text x="55" y="806" class="col-pk">PK</text>
+    <text x="85" y="806" class="col-name">id</text>
+    <text x="255" y="806" class="col-type">uuid</text>
+
+    <text x="85" y="830" class="col-name">calculatedAt</text>
+    <text x="255" y="830" class="col-type">timestamp</text>
+
+    <text x="85" y="854" class="col-name">periodStart</text>
+    <text x="255" y="854" class="col-type">timestamp</text>
+
+    <text x="85" y="878" class="col-name">periodEnd</text>
+    <text x="255" y="878" class="col-type">timestamp</text>
+  </g>
+
+  <!-- analyticsMetric -->
+  <g id="entity-analyticsMetric">
+    <rect x="440" y="865" width="350" height="180" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="2" />
+    <path d="M 440 865 L 790 865 A 8 8 0 0 1 790 899 L 440 899 Z" fill="#b45309" />
+    <text x="455" y="888" class="table-header">analyticsMetric</text>
+
+    <text x="455" y="920" class="col-pk">PK</text>
+    <text x="485" y="920" class="col-name">id</text>
+    <text x="705" y="920" class="col-type">uuid</text>
+
+    <text x="455" y="944" class="col-fk">FK</text>
+    <text x="485" y="944" class="col-name">snapshotId</text>
+    <text x="705" y="944" class="col-type">uuid</text>
+
+    <text x="485" y="968" class="col-name">metricType</text>
+    <text x="705" y="968" class="col-type">varchar</text>
+
+    <text x="485" y="992" class="col-name">featureType</text>
+    <text x="705" y="992" class="col-type">varchar</text>
+
+    <text x="485" y="1016" class="col-name">featureName</text>
+    <text x="705" y="1016" class="col-type">varchar</text>
+
+    <text x="485" y="1040" class="col-name">featureValue</text>
+    <text x="705" y="1040" class="col-type">decimal</text>
+  </g>
+
+  <!-- ================= RELATIONSHIPS ================= -->
+  <!-- source -> vacancy (1:N) -->
+  <line x1="300" y1="165" x2="440" y2="165" class="rel-line" />
+  <text x="312" y="157" class="rel-card">1</text>
+  <text x="424" y="157" class="rel-card">N</text>
+  <text x="370" y="157" text-anchor="middle" class="rel-label">1:N</text>
+
+  <!-- company -> vacancy (1:N) -->
+  <path d="M 300 315 L 370 315 L 370 195 L 440 195" class="rel-line" />
+  <text x="312" y="307" class="rel-card">1</text>
+  <text x="424" y="187" class="rel-card">N</text>
+
+  <!-- profession -> vacancy (1:N) -->
+  <path d="M 300 440 L 395 440 L 395 220 L 440 220" class="rel-line" />
+  <text x="312" y="432" class="rel-card">1</text>
+  <text x="424" y="212" class="rel-card">N</text>
+
+  <!-- experience -> vacancy (1:N) -->
+  <path d="M 300 580 L 415 580 L 415 245 L 440 245" class="rel-line" />
+  <text x="312" y="572" class="rel-card">1</text>
+  <text x="424" y="237" class="rel-card">N</text>
+
+  <!-- profession -> marketProfile (1:N) -->
+  <path d="M 300 480 L 350 480 L 350 730 L 440 730" class="rel-line" />
+  <text x="312" y="472" class="rel-card">1</text>
+  <text x="424" y="722" class="rel-card">N</text>
+
+  <!-- experience -> marketProfile (1:N) -->
+  <path d="M 300 620 L 380 620 L 380 755 L 440 755" class="rel-line" />
+  <text x="312" y="612" class="rel-card">1</text>
+  <text x="424" y="747" class="rel-card">N</text>
+
+  <!-- vacancy -> vacancyRequirement (1:N) -->
+  <line x1="790" y1="190" x2="920" y2="190" class="rel-line" />
+  <text x="802" y="182" class="rel-card">1</text>
+  <text x="904" y="182" class="rel-card">N</text>
+  <text x="855" y="182" text-anchor="middle" class="rel-label">1:N</text>
+
+  <!-- requirement -> vacancyRequirement (1:N) -->
+  <path d="M 1455 340 L 1455 215 L 1260 215" class="rel-line" />
+  <text x="1465" y="328" class="rel-card">1</text>
+  <text x="1272" y="207" class="rel-card">N</text>
+
+  <!-- marketProfile -> marketProfileRequirement (1:N) -->
+  <path d="M 790 730 L 855 730 L 855 600 L 920 600" class="rel-line" />
+  <text x="802" y="722" class="rel-card">1</text>
+  <text x="904" y="592" class="rel-card">N</text>
+
+  <!-- requirement -> marketProfileRequirement (1:N) -->
+  <path d="M 1455 465 L 1455 625 L 1260 625" class="rel-line" />
+  <text x="1465" y="482" class="rel-card">1</text>
+  <text x="1272" y="617" class="rel-card">N</text>
+
+  <!-- analyticsSnapshot -> analyticsMetric (1:N) -->
+  <path d="M 340 820 L 390 820 L 390 940 L 440 940" class="rel-line" />
+  <text x="352" y="812" class="rel-card">1</text>
+  <text x="424" y="932" class="rel-card">N</text>
+
+  <!-- Legend -->
+  <rect x="920" y="760" width="680" height="285" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="945" y="790" font-size="14" font-weight="700" fill="#0f172a">Relationships &amp; Cardinality (per spec.md):</text>
+  <text x="945" y="820" font-size="12" fill="#334155">• source — vacancy (1:N)</text>
+  <text x="945" y="844" font-size="12" fill="#334155">• company — vacancy (1:N)</text>
+  <text x="945" y="868" font-size="12" fill="#334155">• profession — vacancy (1:N)</text>
+  <text x="945" y="892" font-size="12" fill="#334155">• experience — vacancy (1:N)</text>
+  <text x="945" y="916" font-size="12" fill="#334155">• vacancy — vacancyRequirement (1:N)</text>
+  <text x="945" y="940" font-size="12" fill="#334155">• requirement — vacancyRequirement (1:N)</text>
+  <text x="1270" y="820" font-size="12" fill="#334155">• profession — marketProfile (1:N)</text>
+  <text x="1270" y="844" font-size="12" fill="#334155">• experience — marketProfile (1:N)</text>
+  <text x="1270" y="868" font-size="12" fill="#334155">• marketProfile — marketProfileRequirement (1:N)</text>
+  <text x="1270" y="892" font-size="12" fill="#334155">• requirement — marketProfileRequirement (1:N)</text>
+  <text x="1270" y="916" font-size="12" fill="#334155">• analyticsSnapshot — analyticsMetric (1:N)</text>
+  <text x="945" y="985" font-size="11" fill="#64748b">Note: No Prisma models or TypeScript types created at foundation stage; schema lives in spec.md &amp; ER diagram.</text>
+</svg>
