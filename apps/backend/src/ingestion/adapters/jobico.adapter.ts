@@ -113,22 +113,56 @@ export class JobicoAdapter {
       }));
   }
 
-  private async fetchWithTimeout(feedUrl: string): Promise<Response> {
+  private async fetchTextWithTimeout(feedUrl: string): Promise<string> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    let timer: NodeJS.Timeout | undefined;
 
-    try {
-      return await this.fetchFn(feedUrl, {
+    const timeoutPromise = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error(`Request timed out after ${this.timeoutMs}ms`));
+      }, this.timeoutMs);
+    });
+
+    const fetchAndRead = async (): Promise<string> => {
+      const response = await this.fetchFn(feedUrl, {
         headers: { Accept: 'application/xml, text/xml, */*' },
         signal: controller.signal,
       });
+
+      if (response.ok) {
+        return response.text();
+      }
+
+      const isRetryableStatus = response.status >= 500 || response.status === 429;
+      const statusText = `HTTP ${response.status} ${response.statusText}`;
+      if (!isRetryableStatus) {
+        throw new SourceUnavailableError(`Jobico feed returned non-retryable status ${statusText}`);
+      }
+      throw new Error(statusText);
+    };
+
+    const op = fetchAndRead();
+    // Prevent unhandled rejection if the underlying fetch/body stream aborts after timeoutPromise settles first
+    op.catch(() => {});
+
+    try {
+      return await Promise.race([op, timeoutPromise]);
     } catch (error) {
-      if (controller.signal.aborted) {
+      if (error instanceof SourceUnavailableError) {
+        throw error;
+      }
+      if (
+        controller.signal.aborted &&
+        !(error instanceof Error && error.message.includes('timed out'))
+      ) {
         throw new Error(`Request timed out after ${this.timeoutMs}ms`, { cause: error });
       }
       throw error;
     } finally {
-      clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+      }
     }
   }
 
@@ -145,25 +179,12 @@ export class JobicoAdapter {
           timeoutMs: this.timeoutMs,
         });
 
-        const response = await this.fetchWithTimeout(feedUrl);
-
-        if (response.ok) {
-          const text = await response.text();
-          this.logger.info('JobicoAdapter', 'Fetched Jobico XML feed successfully', {
-            feedUrl,
-            bytes: text.length,
-          });
-          return text;
-        }
-
-        const isRetryableStatus = response.status >= 500 || response.status === 429;
-        lastError = `HTTP ${response.status} ${response.statusText}`;
-
-        if (!isRetryableStatus) {
-          throw new SourceUnavailableError(
-            `Jobico feed returned non-retryable status ${lastError}`,
-          );
-        }
+        const text = await this.fetchTextWithTimeout(feedUrl);
+        this.logger.info('JobicoAdapter', 'Fetched Jobico XML feed successfully', {
+          feedUrl,
+          bytes: text.length,
+        });
+        return text;
       } catch (error) {
         if (error instanceof SourceUnavailableError) {
           throw error;

@@ -89,6 +89,31 @@ describe('JobicoAdapter and NormalizationService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it('aborts and retries when response body reading hangs past timeout', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        text: () => new Promise<string>(() => {}),
+      } as unknown as Response)
+      .mockResolvedValueOnce(
+        new Response(
+          `<?xml version="1.0" encoding="UTF-8"?>
+           <source><job><id>body-timeout-ok</id><link>https://jobico.io/jobs/1</link><title>Senior Backend Developer</title><company>Acme</company><date>2026-12-05T10:00:00Z</date></job></source>`,
+          { status: 200 },
+        ),
+      );
+
+    const adapter = new JobicoAdapter(logger, [1, 1], fetchMock, 20);
+    const items = await adapter.fetchAndParseFeed('https://jobico.io/api/feeds/jobs.xml');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(items).toHaveLength(1);
+    expect(items[0].externalId).toBe('body-timeout-ok');
+  });
+
   it('throws InvalidFeedXmlError on malformed or non-source XML', () => {
     const adapter = new JobicoAdapter(logger, []);
     expect(() => adapter.parseXml('<broken><xml')).toThrow(InvalidFeedXmlError);
