@@ -5,7 +5,7 @@ import { InMemoryDatabaseService } from '../prisma/in-memory-database.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { MarketController } from './market.controller';
-import { MARKET_RETRY_DELAYS_MS, MarketService } from './market.service';
+import { MarketService } from './market.service';
 import { InMemoryMarketRepository } from './repositories/in-memory-market.repository';
 import { MARKET_REPOSITORY, MarketRepository } from './repositories/market.repository.interface';
 import { PrismaMarketRepository } from './repositories/prisma-market.repository';
@@ -14,10 +14,6 @@ import { PrismaMarketRepository } from './repositories/prisma-market.repository'
   imports: [PrismaModule],
   controllers: [MarketController],
   providers: [
-    {
-      provide: MARKET_RETRY_DELAYS_MS,
-      useValue: [500, 1000],
-    },
     MarketService,
     {
       provide: MARKET_REPOSITORY,

@@ -6,10 +6,12 @@ import { RawJobFeedItem } from './raw-job-feed.types';
 
 export const JOBICO_RETRY_DELAYS_MS = Symbol('JOBICO_RETRY_DELAYS_MS');
 export const JOBICO_FETCH_FN = Symbol('JOBICO_FETCH_FN');
+export const JOBICO_TIMEOUT_MS = Symbol('JOBICO_TIMEOUT_MS');
 
 export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 const DEFAULT_RETRY_DELAYS_MS = [1000, 2000, 4000, 10000];
+const DEFAULT_TIMEOUT_MS = 10000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -32,15 +34,18 @@ function asOptionalString(value: unknown): string | undefined {
 export class JobicoAdapter {
   private readonly retryDelaysMs: number[];
   private readonly fetchFn: FetchFn;
+  private readonly timeoutMs: number;
   private readonly xmlParser: XMLParser;
 
   constructor(
     @Inject(AppLoggerService) private readonly logger: AppLoggerService,
     @Optional() @Inject(JOBICO_RETRY_DELAYS_MS) retryDelaysMs?: number[],
     @Optional() @Inject(JOBICO_FETCH_FN) fetchFn?: FetchFn,
+    @Optional() @Inject(JOBICO_TIMEOUT_MS) timeoutMs?: number,
   ) {
     this.retryDelaysMs = retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
     this.fetchFn = fetchFn ?? ((url, init) => fetch(url, init));
+    this.timeoutMs = timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.xmlParser = new XMLParser({
       ignoreAttributes: false,
       trimValues: true,
@@ -108,6 +113,25 @@ export class JobicoAdapter {
       }));
   }
 
+  private async fetchWithTimeout(feedUrl: string): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+
+    try {
+      return await this.fetchFn(feedUrl, {
+        headers: { Accept: 'application/xml, text/xml, */*' },
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error(`Request timed out after ${this.timeoutMs}ms`, { cause: error });
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private async fetchWithRetry(feedUrl: string): Promise<string> {
     const maxAttempts = this.retryDelaysMs.length + 1;
     let lastError: string = 'Unknown fetch failure';
@@ -118,11 +142,10 @@ export class JobicoAdapter {
           feedUrl,
           attempt,
           maxAttempts,
+          timeoutMs: this.timeoutMs,
         });
 
-        const response = await this.fetchFn(feedUrl, {
-          headers: { Accept: 'application/xml, text/xml, */*' },
-        });
+        const response = await this.fetchWithTimeout(feedUrl);
 
         if (response.ok) {
           const text = await response.text();

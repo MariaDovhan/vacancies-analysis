@@ -29,6 +29,10 @@ export class AppConfigService {
     return this.config.jobicoFeedUrl;
   }
 
+  get jobicoFeedTimeoutMs(): number {
+    return this.config.jobicoFeedTimeoutMs;
+  }
+
   get importIntervalMs(): number {
     return this.config.importIntervalMs;
   }

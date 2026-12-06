@@ -1,6 +1,6 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { Pool } from 'pg';
+import { Pool, PoolClient } from 'pg';
 import { AppConfigService } from '../common/config/app-config.service';
 import { ProcessContextService } from '../common/context/process-context.service';
 import { DatabaseUnavailableError } from '../common/errors/app.errors';
@@ -10,10 +10,12 @@ import { PG_POOL, PRISMA_CLIENT } from './prisma.tokens';
 /**
  * Manages the shared PostgreSQL connection pool and PrismaClient lifecycle.
  * Verifies connectivity on startup via SELECT now() when PostgreSQL mode is active,
- * and gracefully disconnects PrismaClient and closes the pool on shutdown.
+ * and guarantees PrismaClient disconnect and pool closure on both init failure and shutdown.
  */
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
+  private resourcesClosed = false;
+
   constructor(
     @Inject(PRISMA_CLIENT) private readonly prismaClient: PrismaClient,
     @Inject(PG_POOL) private readonly pgPool: Pool,
@@ -44,10 +46,12 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
+      let client: PoolClient | null = null;
       try {
         this.logger.info('PrismaService', 'Initializing PostgreSQL pool and PrismaClient');
-        const client = await this.pgPool.connect();
+        client = await this.pgPool.connect();
         client.release();
+        client = null;
 
         await this.prismaClient.$connect();
         const result = await this.prismaClient.$queryRaw<Array<{ now: Date }>>`SELECT now() AS now`;
@@ -55,12 +59,20 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
           serverTime: result[0]?.now?.toISOString?.() ?? String(result[0]?.now),
         });
       } catch (error) {
+        if (client) {
+          try {
+            client.release(true);
+          } catch {
+            // ignore release errors during failed init cleanup
+          }
+        }
         const message = error instanceof Error ? error.message : String(error);
         this.logger.error(
           `PostgreSQL startup connection failed: ${message}`,
           error instanceof Error ? error.stack : undefined,
           'PrismaService',
         );
+        await this.closeResources();
         throw new DatabaseUnavailableError(
           `Failed to initialize PostgreSQL connection: ${message}`,
         );
@@ -72,11 +84,41 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     await this.processContext.run(
       { initiator: 'system', processName: 'prisma-shutdown' },
       async () => {
-        this.logger.info('PrismaService', 'Disconnecting PrismaClient and closing PostgreSQL pool');
-        await this.prismaClient.$disconnect();
-        await this.pgPool.end();
-        this.logger.info('PrismaService', 'PrismaClient disconnected and PostgreSQL pool closed');
+        await this.closeResources();
       },
     );
+  }
+
+  private async closeResources(): Promise<void> {
+    if (this.resourcesClosed) {
+      return;
+    }
+    this.resourcesClosed = true;
+
+    this.logger.info('PrismaService', 'Disconnecting PrismaClient and closing PostgreSQL pool');
+
+    try {
+      await this.prismaClient.$disconnect();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Failed to disconnect PrismaClient: ${message}`,
+        error instanceof Error ? error.stack : undefined,
+        'PrismaService',
+      );
+    }
+
+    try {
+      await this.pgPool.end();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Failed to close PostgreSQL pool: ${message}`,
+        error instanceof Error ? error.stack : undefined,
+        'PrismaService',
+      );
+    }
+
+    this.logger.info('PrismaService', 'PrismaClient disconnect and PostgreSQL pool close finished');
   }
 }

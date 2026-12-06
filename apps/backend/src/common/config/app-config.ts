@@ -7,6 +7,7 @@ export interface AppConfig {
   useInMemoryDb: boolean;
   databaseUrl: string;
   jobicoFeedUrl: string;
+  jobicoFeedTimeoutMs: number;
   importIntervalMs: number;
   enableScheduler: boolean;
 }
@@ -73,6 +74,14 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     );
   }
 
+  const jobicoTimeoutRaw = env.JOBICO_FEED_TIMEOUT_MS ?? '10000';
+  const jobicoFeedTimeoutMs = Number(jobicoTimeoutRaw);
+  if (!Number.isInteger(jobicoFeedTimeoutMs) || jobicoFeedTimeoutMs <= 0) {
+    throw new Error(
+      `Invalid JOBICO_FEED_TIMEOUT_MS value "${jobicoTimeoutRaw}". Expected a positive integer.`,
+    );
+  }
+
   const databaseUrl = validateDatabaseUrl(env.DATABASE_URL);
   const useInMemoryDb = env.USE_IN_MEMORY_DB === 'true';
   const jobicoFeedUrl = env.JOBICO_FEED_URL?.trim() || 'https://jobico.io/api/feeds/jobs.xml';
@@ -83,6 +92,7 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     useInMemoryDb,
     databaseUrl,
     jobicoFeedUrl,
+    jobicoFeedTimeoutMs,
     importIntervalMs,
     enableScheduler,
   };

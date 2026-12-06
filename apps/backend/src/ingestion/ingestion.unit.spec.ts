@@ -45,6 +45,50 @@ describe('JobicoAdapter and NormalizationService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it('aborts timed-out feed requests, retries, and succeeds on recovery', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('The operation was aborted', 'AbortError'));
+            });
+          }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          `<?xml version="1.0" encoding="UTF-8"?>
+           <source><job><id>timeout-ok</id><link>https://jobico.io/jobs/1</link><title>Senior Backend Developer</title><company>Acme</company><date>2026-12-05T10:00:00Z</date></job></source>`,
+          { status: 200 },
+        ),
+      );
+
+    const adapter = new JobicoAdapter(logger, [1, 1], fetchMock, 20);
+    const items = await adapter.fetchAndParseFeed('https://jobico.io/api/feeds/jobs.xml');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(items).toHaveLength(1);
+    expect(items[0].externalId).toBe('timeout-ok');
+  });
+
+  it('throws SourceUnavailableError when all retry attempts time out', async () => {
+    const fetchMock = vi.fn().mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('The operation was aborted', 'AbortError'));
+          });
+        }),
+    );
+
+    const adapter = new JobicoAdapter(logger, [1, 1], fetchMock, 15);
+    await expect(
+      adapter.fetchAndParseFeed('https://jobico.io/api/feeds/jobs.xml'),
+    ).rejects.toBeInstanceOf(SourceUnavailableError);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('throws InvalidFeedXmlError on malformed or non-source XML', () => {
     const adapter = new JobicoAdapter(logger, []);
     expect(() => adapter.parseXml('<broken><xml')).toThrow(InvalidFeedXmlError);

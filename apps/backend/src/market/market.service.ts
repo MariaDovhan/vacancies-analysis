@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { NotFoundAppError } from '../common/errors/app.errors';
 import { AppLoggerService } from '../common/logger/app-logger.service';
 import {
@@ -10,15 +10,8 @@ import {
   MarketVacancyItem,
 } from './repositories/market.repository.interface';
 
-export const MARKET_RETRY_DELAYS_MS = Symbol('MARKET_RETRY_DELAYS_MS');
-
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const CORE_REQUIREMENT_THRESHOLD = 0.3;
-const DEFAULT_RETRY_DELAYS_MS = [500, 1000];
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 export interface RankedVacancyItem extends MarketVacancyItem {
   matchedCoreCount: number;
@@ -48,15 +41,10 @@ export interface RecalculateProfilesResult {
 
 @Injectable()
 export class MarketService {
-  private readonly retryDelaysMs: number[];
-
   constructor(
     @Inject(MARKET_REPOSITORY) private readonly repository: MarketRepository,
     @Inject(AppLoggerService) private readonly logger: AppLoggerService,
-    @Optional() @Inject(MARKET_RETRY_DELAYS_MS) retryDelaysMs?: number[],
-  ) {
-    this.retryDelaysMs = retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
-  }
+  ) {}
 
   async getDictionaries(): Promise<MarketDictionaries> {
     this.logger.info('MarketService', 'Fetching market dictionaries');
@@ -64,73 +52,71 @@ export class MarketService {
   }
 
   async recalculateProfiles(): Promise<RecalculateProfilesResult> {
-    return this.withRetry(async () => {
-      const calculatedAt = new Date();
-      const sinceDate = new Date(calculatedAt.getTime() - THIRTY_DAYS_MS);
+    const calculatedAt = new Date();
+    const sinceDate = new Date(calculatedAt.getTime() - THIRTY_DAYS_MS);
 
-      this.logger.info('MarketService', 'Starting market profiles recalculation', {
-        sinceDate: sinceDate.toISOString(),
-      });
-
-      const activeVacancies = await this.repository.getActiveVacanciesWithRequirements(sinceDate);
-
-      const groups = new Map<
-        string,
-        { professionId: number; experienceId: number; vacancies: number[][] }
-      >();
-
-      for (const v of activeVacancies) {
-        const key = `${v.professionId}:${v.experienceId}`;
-        const existing = groups.get(key) ?? {
-          professionId: v.professionId,
-          experienceId: v.experienceId,
-          vacancies: [],
-        };
-        existing.vacancies.push(Array.from(new Set(v.requirementIds)));
-        groups.set(key, existing);
-      }
-
-      const profilesToSave: CreateMarketProfileInput[] = [];
-
-      for (const group of groups.values()) {
-        const vacancyCount = group.vacancies.length;
-        const reqCounts = new Map<number, number>();
-
-        for (const reqIds of group.vacancies) {
-          for (const reqId of reqIds) {
-            reqCounts.set(reqId, (reqCounts.get(reqId) ?? 0) + 1);
-          }
-        }
-
-        const requirements = Array.from(reqCounts.entries())
-          .map(([requirementId, count]) => ({
-            requirementId,
-            vacancyCount: count,
-            frequency: Number((count / vacancyCount).toFixed(4)),
-          }))
-          .sort((a, b) => b.frequency - a.frequency || b.vacancyCount - a.vacancyCount);
-
-        profilesToSave.push({
-          professionId: group.professionId,
-          experienceId: group.experienceId,
-          vacancyCount,
-          calculatedAt,
-          requirements,
-        });
-      }
-
-      const profilesCreated = await this.repository.saveProfiles(profilesToSave);
-      this.logger.info('MarketService', 'Completed market profiles recalculation', {
-        profilesCreated,
-        activeVacanciesProcessed: activeVacancies.length,
-      });
-
-      return {
-        profilesCreated,
-        activeVacanciesProcessed: activeVacancies.length,
-        calculatedAt,
-      };
+    this.logger.info('MarketService', 'Starting market profiles recalculation', {
+      sinceDate: sinceDate.toISOString(),
     });
+
+    const activeVacancies = await this.repository.getActiveVacanciesWithRequirements(sinceDate);
+
+    const groups = new Map<
+      string,
+      { professionId: number; experienceId: number; vacancies: number[][] }
+    >();
+
+    for (const v of activeVacancies) {
+      const key = `${v.professionId}:${v.experienceId}`;
+      const existing = groups.get(key) ?? {
+        professionId: v.professionId,
+        experienceId: v.experienceId,
+        vacancies: [],
+      };
+      existing.vacancies.push(Array.from(new Set(v.requirementIds)));
+      groups.set(key, existing);
+    }
+
+    const profilesToSave: CreateMarketProfileInput[] = [];
+
+    for (const group of groups.values()) {
+      const vacancyCount = group.vacancies.length;
+      const reqCounts = new Map<number, number>();
+
+      for (const reqIds of group.vacancies) {
+        for (const reqId of reqIds) {
+          reqCounts.set(reqId, (reqCounts.get(reqId) ?? 0) + 1);
+        }
+      }
+
+      const requirements = Array.from(reqCounts.entries())
+        .map(([requirementId, count]) => ({
+          requirementId,
+          vacancyCount: count,
+          frequency: Number((count / vacancyCount).toFixed(4)),
+        }))
+        .sort((a, b) => b.frequency - a.frequency || b.vacancyCount - a.vacancyCount);
+
+      profilesToSave.push({
+        professionId: group.professionId,
+        experienceId: group.experienceId,
+        vacancyCount,
+        calculatedAt,
+        requirements,
+      });
+    }
+
+    const profilesCreated = await this.repository.saveProfiles(profilesToSave);
+    this.logger.info('MarketService', 'Completed market profiles recalculation', {
+      profilesCreated,
+      activeVacanciesProcessed: activeVacancies.length,
+    });
+
+    return {
+      profilesCreated,
+      activeVacanciesProcessed: activeVacancies.length,
+      calculatedAt,
+    };
   }
 
   async getProfile(professionId: number, experienceId: number): Promise<MarketProfileResponse> {
@@ -223,30 +209,5 @@ export class MarketService {
       additionalRequirements,
       vacancies: rankedVacancies,
     };
-  }
-
-  private async withRetry<T>(operation: () => Promise<T>): Promise<T> {
-    let attempt = 0;
-    while (true) {
-      try {
-        return await operation();
-      } catch (error) {
-        if (attempt >= this.retryDelaysMs.length) {
-          throw error;
-        }
-        const delayMs = this.retryDelaysMs[attempt];
-        attempt += 1;
-        this.logger.warnWithComponent(
-          'MarketService',
-          'Market profile recalculation failed, retrying',
-          {
-            attempt,
-            delayMs,
-            error: error instanceof Error ? error.message : String(error),
-          },
-        );
-        await sleep(delayMs);
-      }
-    }
   }
 }

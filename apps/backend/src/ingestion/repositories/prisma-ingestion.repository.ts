@@ -9,6 +9,12 @@ import {
   SourceRecord,
 } from './ingestion.repository.interface';
 
+interface CreatedVacancyMappingRow {
+  sourceRecordId: number;
+  externalId: string;
+  vacancyId: number;
+}
+
 @Injectable()
 export class PrismaIngestionRepository implements IngestionRepository {
   constructor(
@@ -122,7 +128,7 @@ export class PrismaIngestionRepository implements IngestionRepository {
         skipDuplicates: true,
       });
 
-      // Phase 2: Query newly created source records by exact batch createdAt and link new vacancies
+      // Phase 2: Query newly created source records by batch createdAt and link new vacancies by stable key
       const insertedSourceRecords = await tx.vacancySourceRecord.findMany({
         where: { sourceId, createdAt: batchCreatedAt, vacancyId: null },
         select: { id: true, externalId: true },
@@ -169,44 +175,142 @@ export class PrismaIngestionRepository implements IngestionRepository {
             Boolean(pair.item && companyIdByName.has(pair.item.companyName)),
         );
 
-      const createdVacancies = await tx.vacancy.createManyAndReturn({
-        data: recordsWithItems.map(({ item }) => ({
-          companyId: companyIdByName.get(item.companyName)!,
-          professionId: item.professionId,
-          experienceId: item.experienceId,
-          title: item.title,
-          description: item.description,
-          employmentTypeId: item.employmentTypeId,
-          locationFormatId: item.locationFormatId,
-          englishLevel: item.englishLevel,
-          country: item.country,
-          city: item.city,
-          minSalary: item.minSalary,
-          maxSalary: item.maxSalary,
-          currencyId: item.currencyId,
-          createdAt: batchCreatedAt,
-        })),
-        select: { id: true },
-      });
+      if (recordsWithItems.length === 0) {
+        return { createdCount: 0, updatedCount, batchCreatedAt };
+      }
+
+      const srIds = recordsWithItems.map((p) => p.sr.id);
+      const externalIds = recordsWithItems.map((p) => p.sr.externalId);
+      const companyIds = recordsWithItems.map((p) => companyIdByName.get(p.item.companyName)!);
+      const professionIds = recordsWithItems.map((p) => p.item.professionId);
+      const experienceIds = recordsWithItems.map((p) => p.item.experienceId);
+      const titles = recordsWithItems.map((p) => p.item.title);
+      const descriptions = recordsWithItems.map((p) => p.item.description);
+      const employmentTypeIds = recordsWithItems.map((p) => p.item.employmentTypeId);
+      const locationFormatIds = recordsWithItems.map((p) => p.item.locationFormatId);
+      const englishLevels = recordsWithItems.map((p) => p.item.englishLevel);
+      const countries = recordsWithItems.map((p) => p.item.country);
+      const cities = recordsWithItems.map((p) => p.item.city);
+      const minSalaries = recordsWithItems.map((p) => p.item.minSalary);
+      const maxSalaries = recordsWithItems.map((p) => p.item.maxSalary);
+      const currencyIds = recordsWithItems.map((p) => p.item.currencyId);
+
+      // Correlate each VacancySourceRecord.id <-> Vacancy.id via explicit sequence key in a single atomic CTE
+      const createdMappings = await tx.$queryRaw<CreatedVacancyMappingRow[]>`
+        WITH prepared AS (
+          SELECT
+            rows."sourceRecordId",
+            rows."externalId",
+            nextval(pg_get_serial_sequence('"Vacancy"', 'id'))::int AS "vacancyId",
+            rows."companyId",
+            rows."professionId",
+            rows."experienceId",
+            rows."title",
+            rows."description",
+            rows."employmentTypeId",
+            rows."locationFormatId",
+            rows."englishLevel",
+            rows."country",
+            rows."city",
+            rows."minSalary",
+            rows."maxSalary",
+            rows."currencyId"
+          FROM unnest(
+            ${srIds}::int[],
+            ${externalIds}::text[],
+            ${companyIds}::int[],
+            ${professionIds}::int[],
+            ${experienceIds}::int[],
+            ${titles}::text[],
+            ${descriptions}::text[],
+            ${employmentTypeIds}::int[],
+            ${locationFormatIds}::int[],
+            ${englishLevels}::text[],
+            ${countries}::text[],
+            ${cities}::text[],
+            ${minSalaries}::double precision[],
+            ${maxSalaries}::double precision[],
+            ${currencyIds}::int[]
+          ) AS rows(
+            "sourceRecordId",
+            "externalId",
+            "companyId",
+            "professionId",
+            "experienceId",
+            "title",
+            "description",
+            "employmentTypeId",
+            "locationFormatId",
+            "englishLevel",
+            "country",
+            "city",
+            "minSalary",
+            "maxSalary",
+            "currencyId"
+          )
+        ),
+        inserted_vacancies AS (
+          INSERT INTO "Vacancy" (
+            "id",
+            "companyId",
+            "professionId",
+            "experienceId",
+            "title",
+            "description",
+            "employmentTypeId",
+            "locationFormatId",
+            "englishLevel",
+            "country",
+            "city",
+            "minSalary",
+            "maxSalary",
+            "currencyId",
+            "createdAt"
+          )
+          SELECT
+            p."vacancyId",
+            p."companyId",
+            p."professionId",
+            p."experienceId",
+            p."title",
+            p."description",
+            p."employmentTypeId",
+            p."locationFormatId",
+            p."englishLevel",
+            p."country",
+            p."city",
+            p."minSalary",
+            p."maxSalary",
+            p."currencyId",
+            ${batchCreatedAt}
+          FROM prepared p
+          RETURNING "id"
+        ),
+        linked_source_records AS (
+          UPDATE "VacancySourceRecord" AS vsr
+          SET "vacancyId" = p."vacancyId"
+          FROM prepared p
+          WHERE vsr."id" = p."sourceRecordId"
+          RETURNING vsr."id"
+        )
+        SELECT p."sourceRecordId", p."externalId", p."vacancyId"
+        FROM prepared p
+      `;
+
+      const vacancyIdByExternalId = new Map<string, number>(
+        createdMappings.map((m) => [m.externalId, m.vacancyId]),
+      );
 
       const vacancyRequirementsData: Array<{ vacancyId: number; requirementId: number }> = [];
-      const sourceRecordIds: number[] = [];
-      const vacancyIds: number[] = [];
-
-      recordsWithItems.forEach(({ sr, item }, index) => {
-        const createdVacancy = createdVacancies[index];
-        if (!createdVacancy) {
-          return;
+      for (const { sr, item } of recordsWithItems) {
+        const vacancyId = vacancyIdByExternalId.get(sr.externalId);
+        if (!vacancyId) {
+          continue;
         }
-        sourceRecordIds.push(sr.id);
-        vacancyIds.push(createdVacancy.id);
         for (const requirementId of item.requirementIds) {
-          vacancyRequirementsData.push({
-            vacancyId: createdVacancy.id,
-            requirementId,
-          });
+          vacancyRequirementsData.push({ vacancyId, requirementId });
         }
-      });
+      }
 
       if (vacancyRequirementsData.length > 0) {
         await tx.vacancyRequirement.createMany({
@@ -215,17 +319,8 @@ export class PrismaIngestionRepository implements IngestionRepository {
         });
       }
 
-      if (sourceRecordIds.length > 0) {
-        await tx.$executeRaw`
-          UPDATE "VacancySourceRecord" AS vsr
-          SET "vacancyId" = mapping."vacancyId"
-          FROM unnest(${sourceRecordIds}::int[], ${vacancyIds}::int[]) AS mapping("id", "vacancyId")
-          WHERE vsr."id" = mapping."id"
-        `;
-      }
-
       return {
-        createdCount: vacancyIds.length,
+        createdCount: createdMappings.length,
         updatedCount,
         batchCreatedAt,
       };

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { AppLoggerService } from '../common/logger/app-logger.service';
 import {
   ActiveVacancyAnalyticsRow,
@@ -9,14 +9,7 @@ import {
   CreateAnalyticsMetricInput,
 } from './repositories/analytics.repository.interface';
 
-export const ANALYTICS_RETRY_DELAYS_MS = Symbol('ANALYTICS_RETRY_DELAYS_MS');
-
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-const DEFAULT_RETRY_DELAYS_MS = [500, 1000];
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function round2(value: number): number {
   return Number(value.toFixed(2));
@@ -86,188 +79,181 @@ export interface AnalyticsSummaryResponse {
 
 @Injectable()
 export class AnalyticsService {
-  private readonly retryDelaysMs: number[];
-
   constructor(
     @Inject(ANALYTICS_REPOSITORY) private readonly repository: AnalyticsRepository,
     @Inject(AppLoggerService) private readonly logger: AppLoggerService,
-    @Optional() @Inject(ANALYTICS_RETRY_DELAYS_MS) retryDelaysMs?: number[],
-  ) {
-    this.retryDelaysMs = retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
-  }
+  ) {}
 
   async recalculateAnalytics(): Promise<AnalyticsSnapshotWithMetrics> {
-    return this.withRetry(async () => {
-      const calculatedAt = new Date();
-      const periodStart = new Date(calculatedAt.getTime() - THIRTY_DAYS_MS);
-      const periodEnd = calculatedAt;
+    const calculatedAt = new Date();
+    const periodStart = new Date(calculatedAt.getTime() - THIRTY_DAYS_MS);
+    const periodEnd = calculatedAt;
 
-      this.logger.info('AnalyticsService', 'Starting general market analytics recalculation', {
-        periodStart: periodStart.toISOString(),
-        periodEnd: periodEnd.toISOString(),
-      });
-
-      const rows = await this.repository.getActiveVacanciesForAnalytics(periodStart);
-      const metrics: CreateAnalyticsMetricInput[] = [];
-
-      metrics.push({
-        metricType: 'summary',
-        featureType: 'total',
-        featureName: 'vacancies',
-        featureValue: rows.length,
-      });
-
-      const profCounts = new Map<string, number>();
-      const profExpCounts = new Map<string, number>();
-      const locationCounts = new Map<string, number>();
-      const englishCounts = new Map<string, number>();
-
-      const profSalaryByCurrency = new Map<string, { profession: string; values: number[] }>();
-      const profExpSalaryByCurrency = new Map<string, { groupKey: string; values: number[] }>();
-
-      for (const row of rows) {
-        profCounts.set(row.professionName, (profCounts.get(row.professionName) ?? 0) + 1);
-
-        const profExpKey = `${row.professionName} | ${row.experienceName}`;
-        profExpCounts.set(profExpKey, (profExpCounts.get(profExpKey) ?? 0) + 1);
-
-        const locKey = row.locationFormatCode ?? 'unknown';
-        locationCounts.set(locKey, (locationCounts.get(locKey) ?? 0) + 1);
-
-        const engKey = row.englishLevel ?? 'unknown';
-        englishCounts.set(engKey, (englishCounts.get(engKey) ?? 0) + 1);
-
-        const salaryMid = extractSalaryMidpoint(row);
-        if (salaryMid !== null && row.currencyCode) {
-          const profCurrKey = `${row.professionName} (${row.currencyCode})`;
-          const profEntry = profSalaryByCurrency.get(profCurrKey) ?? {
-            profession: row.professionName,
-            values: [],
-          };
-          profEntry.values.push(salaryMid);
-          profSalaryByCurrency.set(profCurrKey, profEntry);
-
-          const profExpCurrKey = `${profExpKey} (${row.currencyCode})`;
-          const profExpEntry = profExpSalaryByCurrency.get(profExpCurrKey) ?? {
-            groupKey: profExpKey,
-            values: [],
-          };
-          profExpEntry.values.push(salaryMid);
-          profExpSalaryByCurrency.set(profExpCurrKey, profExpEntry);
-        }
-      }
-
-      for (const [profession, count] of profCounts.entries()) {
-        metrics.push({
-          metricType: 'count_by_profession',
-          featureType: 'profession',
-          featureName: profession,
-          featureValue: count,
-        });
-      }
-
-      for (const [group, count] of profExpCounts.entries()) {
-        metrics.push({
-          metricType: 'count_by_profession_experience',
-          featureType: 'profession_experience',
-          featureName: group,
-          featureValue: count,
-        });
-      }
-
-      for (const [label, entry] of profSalaryByCurrency.entries()) {
-        const totalInGroup = profCounts.get(entry.profession) ?? 0;
-        metrics.push(
-          {
-            metricType: 'avg_salary_by_profession',
-            featureType: 'profession_currency',
-            featureName: label,
-            featureValue: calculateAverage(entry.values),
-          },
-          {
-            metricType: 'median_salary_by_profession',
-            featureType: 'profession_currency',
-            featureName: label,
-            featureValue: calculateMedian(entry.values),
-          },
-          {
-            metricType: 'salary_vacancy_count_by_profession',
-            featureType: 'profession_currency',
-            featureName: label,
-            featureValue: entry.values.length,
-          },
-          {
-            metricType: 'total_vacancy_count_by_profession',
-            featureType: 'profession_currency',
-            featureName: label,
-            featureValue: totalInGroup,
-          },
-        );
-      }
-
-      for (const [label, entry] of profExpSalaryByCurrency.entries()) {
-        const totalInGroup = profExpCounts.get(entry.groupKey) ?? 0;
-        metrics.push(
-          {
-            metricType: 'avg_salary_by_profession_experience',
-            featureType: 'profession_experience_currency',
-            featureName: label,
-            featureValue: calculateAverage(entry.values),
-          },
-          {
-            metricType: 'median_salary_by_profession_experience',
-            featureType: 'profession_experience_currency',
-            featureName: label,
-            featureValue: calculateMedian(entry.values),
-          },
-          {
-            metricType: 'salary_vacancy_count_by_profession_experience',
-            featureType: 'profession_experience_currency',
-            featureName: label,
-            featureValue: entry.values.length,
-          },
-          {
-            metricType: 'total_vacancy_count_by_profession_experience',
-            featureType: 'profession_experience_currency',
-            featureName: label,
-            featureValue: totalInGroup,
-          },
-        );
-      }
-
-      for (const [loc, count] of locationCounts.entries()) {
-        metrics.push({
-          metricType: 'distribution_by_location_format',
-          featureType: 'location_format',
-          featureName: loc,
-          featureValue: count,
-        });
-      }
-
-      for (const [eng, count] of englishCounts.entries()) {
-        metrics.push({
-          metricType: 'distribution_by_english_level',
-          featureType: 'english_level',
-          featureName: eng,
-          featureValue: count,
-        });
-      }
-
-      const snapshot = await this.repository.saveSnapshot({
-        calculatedAt,
-        periodStart,
-        periodEnd,
-        metrics,
-      });
-
-      this.logger.info('AnalyticsService', 'Completed analytics snapshot calculation', {
-        snapshotId: snapshot.id,
-        totalVacancies: rows.length,
-        metricCount: snapshot.metrics.length,
-      });
-
-      return snapshot;
+    this.logger.info('AnalyticsService', 'Starting general market analytics recalculation', {
+      periodStart: periodStart.toISOString(),
+      periodEnd: periodEnd.toISOString(),
     });
+
+    const rows = await this.repository.getActiveVacanciesForAnalytics(periodStart);
+    const metrics: CreateAnalyticsMetricInput[] = [];
+
+    metrics.push({
+      metricType: 'summary',
+      featureType: 'total',
+      featureName: 'vacancies',
+      featureValue: rows.length,
+    });
+
+    const profCounts = new Map<string, number>();
+    const profExpCounts = new Map<string, number>();
+    const locationCounts = new Map<string, number>();
+    const englishCounts = new Map<string, number>();
+
+    const profSalaryByCurrency = new Map<string, { profession: string; values: number[] }>();
+    const profExpSalaryByCurrency = new Map<string, { groupKey: string; values: number[] }>();
+
+    for (const row of rows) {
+      profCounts.set(row.professionName, (profCounts.get(row.professionName) ?? 0) + 1);
+
+      const profExpKey = `${row.professionName} | ${row.experienceName}`;
+      profExpCounts.set(profExpKey, (profExpCounts.get(profExpKey) ?? 0) + 1);
+
+      const locKey = row.locationFormatCode ?? 'unknown';
+      locationCounts.set(locKey, (locationCounts.get(locKey) ?? 0) + 1);
+
+      const engKey = row.englishLevel ?? 'unknown';
+      englishCounts.set(engKey, (englishCounts.get(engKey) ?? 0) + 1);
+
+      const salaryMid = extractSalaryMidpoint(row);
+      if (salaryMid !== null && row.currencyCode) {
+        const profCurrKey = `${row.professionName} (${row.currencyCode})`;
+        const profEntry = profSalaryByCurrency.get(profCurrKey) ?? {
+          profession: row.professionName,
+          values: [],
+        };
+        profEntry.values.push(salaryMid);
+        profSalaryByCurrency.set(profCurrKey, profEntry);
+
+        const profExpCurrKey = `${profExpKey} (${row.currencyCode})`;
+        const profExpEntry = profExpSalaryByCurrency.get(profExpCurrKey) ?? {
+          groupKey: profExpKey,
+          values: [],
+        };
+        profExpEntry.values.push(salaryMid);
+        profExpSalaryByCurrency.set(profExpCurrKey, profExpEntry);
+      }
+    }
+
+    for (const [profession, count] of profCounts.entries()) {
+      metrics.push({
+        metricType: 'count_by_profession',
+        featureType: 'profession',
+        featureName: profession,
+        featureValue: count,
+      });
+    }
+
+    for (const [group, count] of profExpCounts.entries()) {
+      metrics.push({
+        metricType: 'count_by_profession_experience',
+        featureType: 'profession_experience',
+        featureName: group,
+        featureValue: count,
+      });
+    }
+
+    for (const [label, entry] of profSalaryByCurrency.entries()) {
+      const totalInGroup = profCounts.get(entry.profession) ?? 0;
+      metrics.push(
+        {
+          metricType: 'avg_salary_by_profession',
+          featureType: 'profession_currency',
+          featureName: label,
+          featureValue: calculateAverage(entry.values),
+        },
+        {
+          metricType: 'median_salary_by_profession',
+          featureType: 'profession_currency',
+          featureName: label,
+          featureValue: calculateMedian(entry.values),
+        },
+        {
+          metricType: 'salary_vacancy_count_by_profession',
+          featureType: 'profession_currency',
+          featureName: label,
+          featureValue: entry.values.length,
+        },
+        {
+          metricType: 'total_vacancy_count_by_profession',
+          featureType: 'profession_currency',
+          featureName: label,
+          featureValue: totalInGroup,
+        },
+      );
+    }
+
+    for (const [label, entry] of profExpSalaryByCurrency.entries()) {
+      const totalInGroup = profExpCounts.get(entry.groupKey) ?? 0;
+      metrics.push(
+        {
+          metricType: 'avg_salary_by_profession_experience',
+          featureType: 'profession_experience_currency',
+          featureName: label,
+          featureValue: calculateAverage(entry.values),
+        },
+        {
+          metricType: 'median_salary_by_profession_experience',
+          featureType: 'profession_experience_currency',
+          featureName: label,
+          featureValue: calculateMedian(entry.values),
+        },
+        {
+          metricType: 'salary_vacancy_count_by_profession_experience',
+          featureType: 'profession_experience_currency',
+          featureName: label,
+          featureValue: entry.values.length,
+        },
+        {
+          metricType: 'total_vacancy_count_by_profession_experience',
+          featureType: 'profession_experience_currency',
+          featureName: label,
+          featureValue: totalInGroup,
+        },
+      );
+    }
+
+    for (const [loc, count] of locationCounts.entries()) {
+      metrics.push({
+        metricType: 'distribution_by_location_format',
+        featureType: 'location_format',
+        featureName: loc,
+        featureValue: count,
+      });
+    }
+
+    for (const [eng, count] of englishCounts.entries()) {
+      metrics.push({
+        metricType: 'distribution_by_english_level',
+        featureType: 'english_level',
+        featureName: eng,
+        featureValue: count,
+      });
+    }
+
+    const snapshot = await this.repository.saveSnapshot({
+      calculatedAt,
+      periodStart,
+      periodEnd,
+      metrics,
+    });
+
+    this.logger.info('AnalyticsService', 'Completed analytics snapshot calculation', {
+      snapshotId: snapshot.id,
+      totalVacancies: rows.length,
+      metricCount: snapshot.metrics.length,
+    });
+
+    return snapshot;
   }
 
   async getLatestAnalytics(): Promise<AnalyticsSummaryResponse> {
@@ -383,30 +369,5 @@ export class AnalyticsService {
     }
 
     return Array.from(map.values()).sort((a, b) => b.salaryVacancyCount - a.salaryVacancyCount);
-  }
-
-  private async withRetry<T>(operation: () => Promise<T>): Promise<T> {
-    let attempt = 0;
-    while (true) {
-      try {
-        return await operation();
-      } catch (error) {
-        if (attempt >= this.retryDelaysMs.length) {
-          throw error;
-        }
-        const delayMs = this.retryDelaysMs[attempt];
-        attempt += 1;
-        this.logger.warnWithComponent(
-          'AnalyticsService',
-          'Analytics recalculation failed, retrying',
-          {
-            attempt,
-            delayMs,
-            error: error instanceof Error ? error.message : String(error),
-          },
-        );
-        await sleep(delayMs);
-      }
-    }
   }
 }

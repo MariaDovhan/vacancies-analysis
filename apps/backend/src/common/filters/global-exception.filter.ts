@@ -22,22 +22,65 @@ export interface UnifiedErrorResponse {
 }
 
 const DB_ERROR_CODES = new Set([
+  'P1000',
   'P1001',
   'P1002',
+  'P1003',
   'P1008',
   'P1017',
+  'P2024',
   'ECONNREFUSED',
+  'ECONNRESET',
+  'EPIPE',
   'ETIMEDOUT',
-  '57P01',
+  'ENOTFOUND',
+  'EHOSTUNREACH',
+  'EAI_AGAIN',
+  '08000',
+  '08001',
+  '08003',
+  '08004',
+  '08006',
+  '08007',
+  '53000',
+  '53100',
+  '53200',
   '53300',
+  '53400',
+  '57P01',
+  '57P02',
+  '57P03',
 ]);
 
-function isDatabaseConnectivityError(exception: unknown): boolean {
-  if (!exception || typeof exception !== 'object') {
+const DB_ERROR_MESSAGE_PATTERNS = [
+  "can't reach database server",
+  'connection terminated',
+  'connection closed',
+  'connection lost',
+  'server closed the connection unexpectedly',
+  'econnrefused',
+  'econnreset',
+  'pool is closed',
+  'cannot use a pool after calling end',
+  'timeout exceeded when trying to connect',
+  'timed out fetching a new connection from the connection pool',
+  'too many clients',
+  'remaining connection slots are reserved',
+  'database connection failed',
+];
+
+function isDatabaseConnectivityError(exception: unknown, depth = 0): boolean {
+  if (!exception || typeof exception !== 'object' || depth > 3) {
     return false;
   }
 
-  const record = exception as { code?: unknown; name?: unknown; message?: unknown };
+  const record = exception as {
+    code?: unknown;
+    name?: unknown;
+    message?: unknown;
+    cause?: unknown;
+    driverAdapterError?: unknown;
+  };
   if (typeof record.code === 'string' && DB_ERROR_CODES.has(record.code)) {
     return true;
   }
@@ -50,13 +93,18 @@ function isDatabaseConnectivityError(exception: unknown): boolean {
   }
   if (typeof record.message === 'string') {
     const lower = record.message.toLowerCase();
-    return (
-      lower.includes("can't reach database server") ||
-      lower.includes('connection terminated') ||
-      lower.includes('econnrefused') ||
-      lower.includes('pool is closed') ||
-      lower.includes('database connection failed')
-    );
+    if (DB_ERROR_MESSAGE_PATTERNS.some((pattern) => lower.includes(pattern))) {
+      return true;
+    }
+  }
+  if (record.cause && isDatabaseConnectivityError(record.cause, depth + 1)) {
+    return true;
+  }
+  if (
+    record.driverAdapterError &&
+    isDatabaseConnectivityError(record.driverAdapterError, depth + 1)
+  ) {
+    return true;
   }
   return false;
 }
