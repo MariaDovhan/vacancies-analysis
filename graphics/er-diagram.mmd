@@ -1,96 +1,133 @@
 erDiagram
-    SOURCE ||--o{ VACANCY : "1:N"
-    COMPANY ||--o{ VACANCY : "1:N"
-    PROFESSION ||--o{ VACANCY : "1:N"
-    EXPERIENCE ||--o{ VACANCY : "1:N"
-    VACANCY ||--o{ VACANCY_REQUIREMENT : "1:N"
-    REQUIREMENT ||--o{ VACANCY_REQUIREMENT : "1:N"
-    PROFESSION ||--o{ MARKET_PROFILE : "1:N"
-    EXPERIENCE ||--o{ MARKET_PROFILE : "1:N (experienceLevelId)"
-    MARKET_PROFILE ||--o{ MARKET_PROFILE_REQUIREMENT : "1:N"
-    REQUIREMENT ||--o{ MARKET_PROFILE_REQUIREMENT : "1:N"
-    ANALYTICS_SNAPSHOT ||--o{ ANALYTICS_METRIC : "1:N"
+    SOURCE ||--|{ VACANCY_SOURCE_RECORD : "1:1..N"
+    VACANCY ||--o{ VACANCY_SOURCE_RECORD : "1:0..N"
+    COMPANY ||--o{ VACANCY : "1:0..N"
+    PROFESSION ||--o{ VACANCY : "1:0..N"
+    EXPERIENCE ||--o{ VACANCY : "1:0..N"
+    CURRENCY ||--o{ VACANCY : "1:0..N"
+    EMPLOYMENT_TYPE ||--o{ VACANCY : "1:0..N"
+    LOCATION_FORMAT ||--o{ VACANCY : "1:0..N"
+    VACANCY ||--o{ VACANCY_REQUIREMENT : "1:0..N"
+    REQUIREMENT ||--o{ VACANCY_REQUIREMENT : "1:0..N"
+    REQUIREMENT ||--o{ REQUIREMENT_ALIAS : "1:0..N"
+    PROFESSION ||--o{ MARKET_PROFILE : "1:0..N"
+    EXPERIENCE ||--o{ MARKET_PROFILE : "1:0..N"
+    MARKET_PROFILE ||--o{ MARKET_PROFILE_REQUIREMENT : "1:0..N"
+    REQUIREMENT ||--o{ MARKET_PROFILE_REQUIREMENT : "1:0..N"
+    ANALYTICS_SNAPSHOT ||--o{ ANALYTICS_METRIC : "1:0..N"
 
     SOURCE {
-        uuid id PK
-        string name
+        int id PK
+        string name UK
         string feedUrl
         string format
     }
 
     COMPANY {
-        uuid id PK
-        string name
+        int id PK
+        string name UK
     }
 
     PROFESSION {
-        uuid id PK
-        string name
+        int id PK
+        string name UK
     }
 
     EXPERIENCE {
-        uuid id PK
-        string name
+        int id PK
+        string name UK
+    }
+
+    CURRENCY {
+        int id PK
+        string code UK
+    }
+
+    EMPLOYMENT_TYPE {
+        int id PK
+        string code UK
+    }
+
+    LOCATION_FORMAT {
+        int id PK
+        string code UK
     }
 
     REQUIREMENT {
-        uuid id PK
-        string name
+        int id PK
+        string name UK
         string category
     }
 
+    REQUIREMENT_ALIAS {
+        int id PK
+        int requirementId FK
+        string alias UK
+    }
+
     VACANCY {
-        uuid id PK
-        uuid sourceId FK
-        uuid companyId FK
-        uuid professionId FK
-        uuid experienceId FK
+        int id PK
+        int companyId FK
+        int professionId FK
+        int experienceId FK
         string title
         string description
-        string url
-        string employmentType
-        string locationType
-        string Country
+        int employmentTypeId FK
+        int locationFormatId FK
+        string englishLevel
+        string country
         string city
-        decimal minSalary
-        decimal maxSalary
-        string salaryCurrency
+        float minSalary
+        float maxSalary
+        int currencyId FK
+        timestamp createdAt
+    }
+
+    VACANCY_SOURCE_RECORD {
+        int id PK
+        int vacancyId FK
+        int sourceId FK
+        string externalId
+        string sourceUrl
+        string sourceTitle
+        string sourceDescription
+        timestamp createdAt
         timestamp publishedAt
-        timestamp importedAt
+        timestamp lastSeenAt
     }
 
     VACANCY_REQUIREMENT {
-        uuid vacancyId PK,FK
-        uuid requirementId PK,FK
+        int vacancyId PK,FK
+        int requirementId PK,FK
     }
 
     MARKET_PROFILE {
-        uuid id PK
-        uuid professionId FK
-        uuid experienceLevelId FK
+        int id PK
+        int professionId FK
+        int experienceId FK
         int vacancyCount
         timestamp calculatedAt
     }
 
     MARKET_PROFILE_REQUIREMENT {
-        uuid marketProfileId PK,FK
-        uuid requirementId PK,FK
+        int marketProfileId PK,FK
+        int requirementId PK,FK
         int vacancyCount
-        decimal frequency
+        float frequency
     }
 
     ANALYTICS_SNAPSHOT {
-        uuid id PK
+        int id PK
         timestamp calculatedAt
         timestamp periodStart
         timestamp periodEnd
     }
 
     ANALYTICS_METRIC {
-        uuid id PK
-        uuid snapshotId FK
+        int id PK
+        int snapshotId FK
         string metricType
         string featureType
         string featureName
-        decimal featureValue
+        float featureValue
     }

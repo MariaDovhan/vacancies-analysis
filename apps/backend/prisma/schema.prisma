@@ -5,3 +5,170 @@ datasource db {
 generator client {
   provider = "prisma-client-js"
 }
+
+model Source {
+  id                   Int                   @id @default(autoincrement())
+  name                 String                @unique
+  feedUrl              String
+  format               String
+  vacancySourceRecords VacancySourceRecord[]
+}
+
+model Company {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  vacancies Vacancy[]
+}
+
+model Profession {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  vacancies      Vacancy[]
+  marketProfiles MarketProfile[]
+}
+
+model Experience {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  vacancies      Vacancy[]
+  marketProfiles MarketProfile[]
+}
+
+model Currency {
+  id        Int       @id @default(autoincrement())
+  code      String    @unique
+  vacancies Vacancy[]
+}
+
+model EmploymentType {
+  id        Int       @id @default(autoincrement())
+  code      String    @unique
+  vacancies Vacancy[]
+}
+
+model LocationFormat {
+  id        Int       @id @default(autoincrement())
+  code      String    @unique
+  vacancies Vacancy[]
+}
+
+model Requirement {
+  id                        Int                        @id @default(autoincrement())
+  name                      String                     @unique
+  category                  String
+  aliases                   RequirementAlias[]
+  vacancyRequirements       VacancyRequirement[]
+  marketProfileRequirements MarketProfileRequirement[]
+}
+
+model RequirementAlias {
+  id            Int         @id @default(autoincrement())
+  requirementId Int
+  alias         String      @unique
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@index([requirementId])
+}
+
+model Vacancy {
+  id               Int                   @id @default(autoincrement())
+  companyId        Int
+  professionId     Int
+  experienceId     Int
+  title            String
+  description      String
+  employmentTypeId Int?
+  locationFormatId Int?
+  englishLevel     String?
+  country          String?
+  city             String?
+  minSalary        Float?
+  maxSalary        Float?
+  currencyId       Int?
+  createdAt        DateTime              @default(now())
+  company          Company               @relation(fields: [companyId], references: [id])
+  profession       Profession            @relation(fields: [professionId], references: [id])
+  experience       Experience            @relation(fields: [experienceId], references: [id])
+  employmentType   EmploymentType?       @relation(fields: [employmentTypeId], references: [id])
+  locationFormat   LocationFormat?       @relation(fields: [locationFormatId], references: [id])
+  currency         Currency?             @relation(fields: [currencyId], references: [id])
+  sourceRecords    VacancySourceRecord[]
+  requirements     VacancyRequirement[]
+
+  @@index([professionId, experienceId])
+}
+
+model VacancySourceRecord {
+  id                Int      @id @default(autoincrement())
+  vacancyId         Int?
+  sourceId          Int
+  externalId        String
+  sourceUrl         String
+  sourceTitle       String
+  sourceDescription String
+  createdAt         DateTime @default(now())
+  publishedAt       DateTime
+  lastSeenAt        DateTime
+  vacancy           Vacancy? @relation(fields: [vacancyId], references: [id], onDelete: SetNull)
+  source            Source   @relation(fields: [sourceId], references: [id])
+
+  @@unique([sourceId, externalId])
+  @@index([createdAt])
+  @@index([lastSeenAt])
+  @@index([vacancyId])
+}
+
+model VacancyRequirement {
+  vacancyId     Int
+  requirementId Int
+  vacancy       Vacancy     @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@id([vacancyId, requirementId])
+}
+
+model MarketProfile {
+  id           Int                        @id @default(autoincrement())
+  professionId Int
+  experienceId Int
+  vacancyCount Int
+  calculatedAt DateTime                   @default(now())
+  profession   Profession                 @relation(fields: [professionId], references: [id])
+  experience   Experience                 @relation(fields: [experienceId], references: [id])
+  requirements MarketProfileRequirement[]
+
+  @@index([professionId, experienceId, calculatedAt])
+}
+
+model MarketProfileRequirement {
+  marketProfileId Int
+  requirementId   Int
+  vacancyCount    Int
+  frequency       Float
+  marketProfile   MarketProfile @relation(fields: [marketProfileId], references: [id], onDelete: Cascade)
+  requirement     Requirement   @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@id([marketProfileId, requirementId])
+}
+
+model AnalyticsSnapshot {
+  id           Int               @id @default(autoincrement())
+  calculatedAt DateTime          @default(now())
+  periodStart  DateTime
+  periodEnd    DateTime
+  metrics      AnalyticsMetric[]
+
+  @@index([calculatedAt])
+}
+
+model AnalyticsMetric {
+  id           Int               @id @default(autoincrement())
+  snapshotId   Int
+  metricType   String
+  featureType  String
+  featureName  String
+  featureValue Float
+  snapshot     AnalyticsSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotId])
+}
