@@ -265,9 +265,13 @@ describe('PostgreSQL Integration Tests', () => {
     const leakedCompany = await prisma.client.company.findFirst({
       where: { name: companyName },
     });
+    const leakedVacancy = await prisma.client.vacancy.findFirst({
+      where: { title: 'Valid Vacancy Before Failure' },
+    });
 
     expect(leakedSourceRecord).toBeNull();
     expect(leakedCompany).toBeNull();
+    expect(leakedVacancy).toBeNull();
   });
 
   it('filters vacancies by 30-day lastSeenAt window including boundary in MarketService with PostgreSQL', async () => {
@@ -284,67 +288,73 @@ describe('PostgreSQL Integration Tests', () => {
     });
     createdCompanyNames.push(company.name);
 
-    const now = Date.now();
-    const withinBoundary = new Date(now - (30 * 24 * 60 * 60 * 1000 - 60_000)); // 29d 23h 59m ago
-    const outsideBoundary = new Date(now - (30 * 24 * 60 * 60 * 1000 + 60_000)); // 30d 1m ago
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T12:00:00.000Z'));
+    try {
+      const now = Date.now();
+      const exactBoundary = new Date(now - 30 * 24 * 60 * 60 * 1000); // exactly 30d ago (>=)
+      const oneMsOlder = new Date(now - 30 * 24 * 60 * 60 * 1000 - 1); // 30d + 1ms ago
 
-    const vIn = await prisma.client.vacancy.create({
-      data: {
-        title: `${testPrefix}-InWindow`,
-        description: 'In 30d window',
-        companyId: company.id,
-        professionId: profId,
-        experienceId: expId,
-        requirements: { create: [{ requirementId: reqId }] },
-        sourceRecords: {
-          create: {
-            sourceId: source.id,
-            externalId: `${testPrefix}-in-window`,
-            sourceUrl: `https://example.com/${testPrefix}-in`,
-            sourceTitle: `${testPrefix}-InWindow`,
-            sourceDescription: 'In 30d window',
-            publishedAt: withinBoundary,
-            lastSeenAt: withinBoundary,
+      const vIn = await prisma.client.vacancy.create({
+        data: {
+          title: `${testPrefix}-InWindow`,
+          description: 'In 30d window',
+          companyId: company.id,
+          professionId: profId,
+          experienceId: expId,
+          requirements: { create: [{ requirementId: reqId }] },
+          sourceRecords: {
+            create: {
+              sourceId: source.id,
+              externalId: `${testPrefix}-in-window`,
+              sourceUrl: `https://example.com/${testPrefix}-in`,
+              sourceTitle: `${testPrefix}-InWindow`,
+              sourceDescription: 'In 30d window',
+              publishedAt: exactBoundary,
+              lastSeenAt: exactBoundary,
+            },
           },
         },
-      },
-    });
-    createdExternalIds.push(`${testPrefix}-in-window`);
+      });
+      createdExternalIds.push(`${testPrefix}-in-window`);
 
-    const vOut = await prisma.client.vacancy.create({
-      data: {
-        title: `${testPrefix}-OutWindow`,
-        description: 'Outside 30d window',
-        companyId: company.id,
-        professionId: profId,
-        experienceId: expId,
-        requirements: { create: [{ requirementId: reqId }] },
-        sourceRecords: {
-          create: {
-            sourceId: source.id,
-            externalId: `${testPrefix}-out-window`,
-            sourceUrl: `https://example.com/${testPrefix}-out`,
-            sourceTitle: `${testPrefix}-OutWindow`,
-            sourceDescription: 'Outside 30d window',
-            publishedAt: outsideBoundary,
-            lastSeenAt: outsideBoundary,
+      const vOut = await prisma.client.vacancy.create({
+        data: {
+          title: `${testPrefix}-OutWindow`,
+          description: 'Outside 30d window',
+          companyId: company.id,
+          professionId: profId,
+          experienceId: expId,
+          requirements: { create: [{ requirementId: reqId }] },
+          sourceRecords: {
+            create: {
+              sourceId: source.id,
+              externalId: `${testPrefix}-out-window`,
+              sourceUrl: `https://example.com/${testPrefix}-out`,
+              sourceTitle: `${testPrefix}-OutWindow`,
+              sourceDescription: 'Outside 30d window',
+              publishedAt: oneMsOlder,
+              lastSeenAt: oneMsOlder,
+            },
           },
         },
-      },
-    });
-    createdExternalIds.push(`${testPrefix}-out-window`);
+      });
+      createdExternalIds.push(`${testPrefix}-out-window`);
 
-    const recalc = await marketService.recalculateProfiles();
-    expect(recalc.profilesCreated).toBeGreaterThanOrEqual(1);
+      const recalc = await marketService.recalculateProfiles();
+      expect(recalc.profilesCreated).toBeGreaterThanOrEqual(1);
 
-    const profile = await marketService.getProfile(profId, expId);
-    if (profile.profile) {
-      createdProfileIds.push(profile.profile.id);
+      const profile = await marketService.getProfile(profId, expId);
+      if (profile.profile) {
+        createdProfileIds.push(profile.profile.id);
+      }
+
+      const returnedIds = profile.vacancies.map((v) => v.id);
+      expect(returnedIds).toContain(vIn.id);
+      expect(returnedIds).not.toContain(vOut.id);
+    } finally {
+      vi.useRealTimers();
     }
-
-    const returnedIds = profile.vacancies.map((v) => v.id);
-    expect(returnedIds).toContain(vIn.id);
-    expect(returnedIds).not.toContain(vOut.id);
   });
 
   it('saves analytics snapshot and metrics in PostgreSQL and returns latest snapshot', async () => {
@@ -358,5 +368,220 @@ describe('PostgreSQL Integration Tests', () => {
     expect(latest.snapshot).not.toBeNull();
     expect(latest.snapshot?.id).toBe(snapshot.id);
     expect(latest.metrics.length).toBe(snapshot.metrics.length);
+  });
+
+  it('returns full vacancy fields and newest source record metadata in PrismaMarketRepository.getActiveVacanciesForProfile', async () => {
+    const professions = await prisma.client.profession.findMany({ take: 2 });
+    const experiences = await prisma.client.experience.findMany({ take: 2 });
+    const currency = await prisma.client.currency.findFirstOrThrow();
+    const empType = await prisma.client.employmentType.findFirstOrThrow();
+    const locFormat = await prisma.client.locationFormat.findFirstOrThrow();
+    const req = await prisma.client.requirement.findFirstOrThrow();
+    const source = await dictionaryService.resolveSource('jobico');
+
+    const targetProf = professions[0];
+    const otherProf = professions[1] ?? professions[0];
+    const targetExp = experiences[0];
+    const otherExp = experiences[1] ?? experiences[0];
+
+    const company = await prisma.client.company.create({
+      data: { name: `${testPrefix}-MarketRepo-Co` },
+    });
+    createdCompanyNames.push(company.name);
+
+    const olderDate = new Date('2026-06-01T10:00:00.000Z');
+    const newerDate = new Date('2026-06-12T10:00:00.000Z');
+    const sinceDate = new Date('2026-05-16T12:00:00.000Z');
+
+    const matchingVacancy = await prisma.client.vacancy.create({
+      data: {
+        title: `${testPrefix}-FullFields`,
+        description: 'Full fields vacancy',
+        companyId: company.id,
+        professionId: targetProf.id,
+        experienceId: targetExp.id,
+        employmentTypeId: empType.id,
+        locationFormatId: locFormat.id,
+        currencyId: currency.id,
+        minSalary: 2500,
+        maxSalary: 4500,
+        englishLevel: 'B2',
+        country: 'Ukraine',
+        city: 'Kyiv',
+        requirements: { create: [{ requirementId: req.id }] },
+        sourceRecords: {
+          create: [
+            {
+              sourceId: source.id,
+              externalId: `${testPrefix}-multi-1`,
+              sourceUrl: 'https://example.com/older',
+              sourceTitle: `${testPrefix}-FullFields`,
+              sourceDescription: 'Older record',
+              publishedAt: olderDate,
+              lastSeenAt: olderDate,
+            },
+            {
+              sourceId: source.id,
+              externalId: `${testPrefix}-multi-2`,
+              sourceUrl: 'https://example.com/newer',
+              sourceTitle: `${testPrefix}-FullFields`,
+              sourceDescription: 'Newer record',
+              publishedAt: newerDate,
+              lastSeenAt: newerDate,
+            },
+          ],
+        },
+      },
+    });
+    createdExternalIds.push(`${testPrefix}-multi-1`, `${testPrefix}-multi-2`);
+
+    if (otherProf.id !== targetProf.id || otherExp.id !== targetExp.id) {
+      await prisma.client.vacancy.create({
+        data: {
+          title: `${testPrefix}-OtherProfile`,
+          description: 'Different profession/experience',
+          companyId: company.id,
+          professionId: otherProf.id,
+          experienceId: otherExp.id,
+          sourceRecords: {
+            create: {
+              sourceId: source.id,
+              externalId: `${testPrefix}-other-prof`,
+              sourceUrl: 'https://example.com/other',
+              sourceTitle: `${testPrefix}-OtherProfile`,
+              sourceDescription: 'Other',
+              publishedAt: newerDate,
+              lastSeenAt: newerDate,
+            },
+          },
+        },
+      });
+      createdExternalIds.push(`${testPrefix}-other-prof`);
+    }
+
+    const marketRepo = new PrismaMarketRepository(prisma, logger);
+    const results = await marketRepo.getActiveVacanciesForProfile(
+      targetProf.id,
+      targetExp.id,
+      sinceDate,
+    );
+
+    const found = results.find((v) => v.id === matchingVacancy.id);
+    expect(found).toBeDefined();
+    expect(found?.companyName).toBe(company.name);
+    expect(found?.minSalary).toBe(2500);
+    expect(found?.maxSalary).toBe(4500);
+    expect(found?.currency).toBe(currency.code);
+    expect(found?.employmentType).toBe(empType.code);
+    expect(found?.locationFormat).toBe(locFormat.code);
+    expect(found?.requirements.map((r) => r.id)).toContain(req.id);
+    expect(found?.sourceUrl).toBe('https://example.com/newer');
+    expect(found?.publishedAt?.toISOString()).toBe(newerDate.toISOString());
+    expect(found?.lastSeenAt.toISOString()).toBe(newerDate.toISOString());
+  });
+
+  it('handles mixed batch of existing and new vacancy for same company in PrismaIngestionRepository', async () => {
+    const source = await dictionaryService.resolveSource('jobico');
+    const prof = await prisma.client.profession.findFirstOrThrow();
+    const exp = await prisma.client.experience.findFirstOrThrow();
+    const reqs = await prisma.client.requirement.findMany({ take: 2 });
+    const req1 = reqs[0].id;
+    const req2 = (reqs[1] ?? reqs[0]).id;
+
+    const companyName = `${testPrefix}-MixedBatch-Co`;
+    const extExisting = `${testPrefix}-mixed-existing`;
+    const extNew = `${testPrefix}-mixed-new`;
+    createdCompanyNames.push(companyName);
+    createdExternalIds.push(extExisting, extNew);
+
+    const first = await ingestionRepo.persistImportBatch(source.id, [
+      {
+        externalId: extExisting,
+        title: 'Original Title',
+        description: 'Original Desc',
+        sourceTitle: 'Original Title',
+        sourceDescription: 'Original Desc',
+        companyName,
+        professionId: prof.id,
+        experienceId: exp.id,
+        employmentTypeId: null,
+        locationFormatId: null,
+        englishLevel: 'B1',
+        country: 'Ukraine',
+        city: 'Lviv',
+        minSalary: 1000,
+        maxSalary: 2000,
+        currencyId: null,
+        sourceUrl: 'https://example.com/existing',
+        publishedAt: new Date('2026-06-10T10:00:00.000Z'),
+        requirementIds: [req1],
+      },
+    ]);
+    expect(first.createdCount).toBe(1);
+    expect(first.updatedCount).toBe(0);
+
+    await new Promise((r) => setTimeout(r, 25));
+
+    const mixed = await ingestionRepo.persistImportBatch(source.id, [
+      {
+        externalId: extExisting,
+        title: 'Changed Title Should Not Overwrite',
+        description: 'Changed Desc',
+        sourceTitle: 'Changed Title Should Not Overwrite',
+        sourceDescription: 'Changed Desc',
+        companyName,
+        professionId: prof.id,
+        experienceId: exp.id,
+        employmentTypeId: null,
+        locationFormatId: null,
+        englishLevel: 'C1',
+        country: 'Ukraine',
+        city: 'Kyiv',
+        minSalary: 9999,
+        maxSalary: 9999,
+        currencyId: null,
+        sourceUrl: 'https://example.com/existing',
+        publishedAt: new Date('2026-06-10T10:00:00.000Z'),
+        requirementIds: [req2],
+      },
+      {
+        externalId: extNew,
+        title: 'Brand New Vacancy',
+        description: 'New Desc',
+        sourceTitle: 'Brand New Vacancy',
+        sourceDescription: 'New Desc',
+        companyName,
+        professionId: prof.id,
+        experienceId: exp.id,
+        employmentTypeId: null,
+        locationFormatId: null,
+        englishLevel: 'B2',
+        country: 'Ukraine',
+        city: 'Kyiv',
+        minSalary: 3000,
+        maxSalary: 4000,
+        currencyId: null,
+        sourceUrl: 'https://example.com/new',
+        publishedAt: new Date('2026-06-12T10:00:00.000Z'),
+        requirementIds: [req2],
+      },
+    ]);
+
+    expect(mixed.createdCount).toBe(1);
+    expect(mixed.updatedCount).toBe(1);
+
+    const existingRecord = await prisma.client.vacancySourceRecord.findUniqueOrThrow({
+      where: { sourceId_externalId: { sourceId: source.id, externalId: extExisting } },
+      include: { vacancy: { include: { requirements: true } } },
+    });
+    expect(existingRecord.vacancy.title).toBe('Original Title');
+    expect(existingRecord.vacancy.requirements.map((r) => r.requirementId)).toEqual([req1]);
+
+    const newRecord = await prisma.client.vacancySourceRecord.findUniqueOrThrow({
+      where: { sourceId_externalId: { sourceId: source.id, externalId: extNew } },
+      include: { vacancy: { include: { requirements: true } } },
+    });
+    expect(newRecord.vacancy.title).toBe('Brand New Vacancy');
+    expect(newRecord.vacancy.requirements.map((r) => r.requirementId)).toEqual([req2]);
   });
 });

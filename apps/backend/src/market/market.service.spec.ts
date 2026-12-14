@@ -299,6 +299,13 @@ describe('MarketService', () => {
           publishedAt: null,
           requirements: [{ id: 4, name: 'Redis', category: 'db' }],
         },
+        {
+          ...baseVacancy,
+          id: 105,
+          title: '0% match with date',
+          publishedAt: new Date('2026-06-01T10:00:00.000Z'),
+          requirements: [{ id: 4, name: 'Redis', category: 'db' }],
+        },
       ]);
 
       const result = await service.getProfile(1, 2);
@@ -309,12 +316,82 @@ describe('MarketService', () => {
       expect(result.coreRequirements.map((r) => r.requirementId)).toEqual([1, 2]);
       expect(result.additionalRequirements.map((r) => r.requirementId)).toEqual([3, 4]);
 
-      expect(result.vacancies.map((v) => v.id)).toEqual([103, 101, 102, 104]);
+      expect(result.vacancies.map((v) => v.id)).toEqual([103, 101, 102, 105, 104]);
       expect(result.vacancies[0].coreMatchRatio).toBe(1);
       expect(result.vacancies[0].matchedCoreCount).toBe(2);
       expect(result.vacancies[0].totalCoreCount).toBe(2);
       expect(result.vacancies[2].coreMatchRatio).toBe(0.5);
       expect(result.vacancies[3].coreMatchRatio).toBe(0);
+      expect(result.vacancies[4].coreMatchRatio).toBe(0);
+    });
+
+    it('handles profile with no core requirements (all frequencies <= 0.3) and sorts vacancies by publishedAt desc with null last', async () => {
+      mock.findProfessionAndExperience.mockResolvedValue({
+        profession: { id: 1, name: 'Backend' },
+        experience: { id: 2, name: 'Middle' },
+      });
+      mock.getLatestProfile.mockResolvedValue({
+        id: 11,
+        professionId: 1,
+        experienceId: 2,
+        vacancyCount: 10,
+        calculatedAt: new Date('2026-06-15T10:00:00.000Z'),
+        requirements: [
+          { requirementId: 3, name: 'Docker', category: 'tool', vacancyCount: 3, frequency: 0.3 },
+          { requirementId: 4, name: 'Redis', category: 'db', vacancyCount: 2, frequency: 0.2 },
+        ],
+      });
+
+      const baseVacancy: Omit<MarketVacancyItem, 'id' | 'title' | 'publishedAt' | 'requirements'> =
+        {
+          description: 'Desc',
+          companyName: 'Acme',
+          employmentType: 'full_time',
+          locationFormat: 'remote',
+          englishLevel: 'B2',
+          country: 'Ukraine',
+          city: 'Kyiv',
+          minSalary: 2000,
+          maxSalary: 4000,
+          currency: 'USD',
+          sourceUrl: 'https://example.com/job',
+          lastSeenAt: new Date('2026-06-14T10:00:00.000Z'),
+        };
+
+      mock.getActiveVacanciesForProfile.mockResolvedValue([
+        {
+          ...baseVacancy,
+          id: 201,
+          title: 'Older vacancy',
+          publishedAt: new Date('2026-06-10T10:00:00.000Z'),
+          requirements: [{ id: 3, name: 'Docker', category: 'tool' }],
+        },
+        {
+          ...baseVacancy,
+          id: 202,
+          title: 'Null date vacancy',
+          publishedAt: null,
+          requirements: [{ id: 4, name: 'Redis', category: 'db' }],
+        },
+        {
+          ...baseVacancy,
+          id: 203,
+          title: 'Newer vacancy',
+          publishedAt: new Date('2026-06-14T10:00:00.000Z'),
+          requirements: [{ id: 3, name: 'Docker', category: 'tool' }],
+        },
+      ]);
+
+      const result = await service.getProfile(1, 2);
+
+      expect(result.coreRequirements).toEqual([]);
+      expect(result.additionalRequirements.map((r) => r.requirementId)).toEqual([3, 4]);
+      expect(result.vacancies.map((v) => v.id)).toEqual([203, 201, 202]);
+      for (const vacancy of result.vacancies) {
+        expect(vacancy.totalCoreCount).toBe(0);
+        expect(vacancy.matchedCoreCount).toBe(0);
+        expect(vacancy.coreMatchRatio).toBe(0);
+      }
     });
   });
 });
