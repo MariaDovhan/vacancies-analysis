@@ -54,19 +54,13 @@ jobs:
           tags: ${{ steps.meta.outputs.frontend }}:${{ github.sha }}
 
   deploy-staging:
-    name: Deploy to Staging (Blue-Green)
+    name: Deploy to Staging (Render)
     needs: build-and-push
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - name: Trigger blue-green deployment on staging VPS
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.STAGING_HOST }}
-          username: ${{ secrets.STAGING_USER }}
-          key: ${{ secrets.STAGING_SSH_KEY }}
-          port: ${{ secrets.STAGING_PORT || 22 }}
-          script: |
-            set -e
-            cd /opt/vacancies-analysis
-            ./deploy.sh "${{ needs.build-and-push.outputs.sha }}"
+      - name: Trigger backend deploy on Render
+        run: curl -fsSL -X POST "${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}"
+
+      - name: Trigger frontend deploy on Render
+        run: curl -fsSL -X POST "${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}"
