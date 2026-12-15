@@ -1,0 +1,3 @@
+{$STAGING_DOMAIN:staging.example.com} {
+  import /etc/caddy/upstream.caddy
+}

@@ -47,8 +47,10 @@ export function validateDatabaseUrl(rawUrl: string | undefined): string {
     );
   }
 
+  const isLocalHost =
+    parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1';
   const port = parsed.port || '5432';
-  if (FORBIDDEN_LOCAL_PORTS.has(port)) {
+  if (isLocalHost && FORBIDDEN_LOCAL_PORTS.has(port)) {
     throw new Error(
       `DATABASE_URL uses forbidden local port ${port}. Ports 5432, 5433, 5434 are disallowed for local environment isolation.`,
     );
