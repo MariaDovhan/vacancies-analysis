@@ -10,7 +10,7 @@ RUN npm ci --workspace=@vacancies-analysis/backend --include-workspace-root
 
 COPY apps/backend apps/backend
 
-RUN npm run prisma:generate -w @vacancies-analysis/backend \
+RUN DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres" npm run prisma:generate -w @vacancies-analysis/backend \
   && npm run build -w @vacancies-analysis/backend
 
 FROM node:22-alpine AS runner
