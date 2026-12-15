@@ -22,7 +22,7 @@ jobs:
       - name: Validate commit messages
         run: |
           PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._-]+\))?!?: .+'
-          COMMITS=$(git log --format=%s origin/main..HEAD)
+          COMMITS=$(git log --no-merges --format=%s origin/main..HEAD)
           if [ -z "$COMMITS" ]; then
             echo "No commits to check."
             exit 0
@@ -82,6 +82,9 @@ jobs:
 
       - name: Run database migrations (CI local DB)
         run: npm run prisma:migrate -w @vacancies-analysis/backend
+
+      - name: Seed database (CI local DB)
+        run: npm run prisma:seed -w @vacancies-analysis/backend
 
       - name: Run tests
         run: npm test
