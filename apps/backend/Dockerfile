@@ -11,7 +11,8 @@ RUN npm ci --workspace=@vacancies-analysis/backend --include-workspace-root
 COPY apps/backend apps/backend
 
 RUN DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres" npm run prisma:generate -w @vacancies-analysis/backend \
-  && npm run build -w @vacancies-analysis/backend
+  && npm run build -w @vacancies-analysis/backend \
+  && mkdir -p /app/apps/backend/node_modules
 
 FROM node:22-alpine AS runner
 
@@ -22,6 +23,7 @@ ENV COMMIT_SHA=${COMMIT_SHA}
 ENV NODE_ENV=production
 
 COPY --from=builder /app/node_modules /app/node_modules
+COPY --from=builder /app/apps/backend/node_modules ./node_modules
 COPY --from=builder /app/package.json /app/package.json
 COPY --from=builder /app/apps/backend/package.json ./package.json
 COPY --from=builder /app/apps/backend/dist ./dist
