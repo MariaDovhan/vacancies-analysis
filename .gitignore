@@ -1,3 +1,8 @@
+# Performance profiling artifacts & raw reports
+scripts/perf/*.cpuprofile
+scripts/perf/*.heapprofile
+scripts/perf/*.json
+
 # Stryker temp files
 .stryker-tmp/
 
