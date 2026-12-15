@@ -4,7 +4,8 @@
   "private": true,
   "description": "Vacancies Analysis Monorepo",
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "prepare": "husky",

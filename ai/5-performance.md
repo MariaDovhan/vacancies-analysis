@@ -3,3 +3,6 @@
 
 ### Промпт 2
 Виконай завдання відповідно до docs\5-performance\spec.md
+
+### Промпт 3
+Виконай завдання відповідно до docs\5-performance\spec_sep_lib.md та прийнятого рішення adrs\11-sep-lib-boundaries-di.md
