@@ -1,0 +1,199 @@
+{
+  "sha": "8e7a20e9ddb66bc4b857697399aea81ce1c70ea0",
+  "frontendVersion": "0.1.0",
+  "timestamp": "2026-12-17T21:01:59.310Z",
+  "results": {
+    "main": {
+      "mobile": [
+        {
+          "run": 1,
+          "performanceScore": 97,
+          "lcpMs": 2194.32,
+          "cls": 0.03707271041842295,
+          "tbtMs": 0,
+          "fcpMs": 2194.32,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "performanceScore": 90,
+          "lcpMs": 2958.598,
+          "cls": 0.03707271041842295,
+          "tbtMs": 12.014000000000124,
+          "fcpMs": 2958.598,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "performanceScore": 87,
+          "lcpMs": 3185.579,
+          "cls": 0.03707271041842295,
+          "tbtMs": 18.32900000000018,
+          "fcpMs": 3185.579,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "run": 1,
+          "performanceScore": 73,
+          "lcpMs": 2563.428,
+          "cls": 0.01505777499456487,
+          "tbtMs": 0,
+          "fcpMs": 2563.428,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "performanceScore": 66,
+          "lcpMs": 3113.091,
+          "cls": 0.01505777499456487,
+          "tbtMs": 100.8739999999998,
+          "fcpMs": 3113.091,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "performanceScore": 66,
+          "lcpMs": 3254.818,
+          "cls": 0.01505777499456487,
+          "tbtMs": 0,
+          "fcpMs": 3254.818,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        }
+      ]
+    },
+    "profile": {
+      "mobile": [
+        {
+          "run": 1,
+          "performanceScore": 97,
+          "lcpMs": 2136.209,
+          "cls": 0.03707271041842295,
+          "tbtMs": 0,
+          "fcpMs": 2136.209,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "performanceScore": 94,
+          "lcpMs": 2503.424,
+          "cls": 0.03707271041842295,
+          "tbtMs": 0,
+          "fcpMs": 2503.424,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "performanceScore": 96,
+          "lcpMs": 2236.311,
+          "cls": 0.03707271041842295,
+          "tbtMs": 0,
+          "fcpMs": 2236.311,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "run": 1,
+          "performanceScore": 78,
+          "lcpMs": 2161.055,
+          "cls": 0.01505777499456487,
+          "tbtMs": 0,
+          "fcpMs": 2161.055,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "performanceScore": 80,
+          "lcpMs": 2023.615,
+          "cls": 0.01505777499456487,
+          "tbtMs": 0,
+          "fcpMs": 2023.615,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "performanceScore": 69,
+          "lcpMs": 2912.054,
+          "cls": 0.01505777499456487,
+          "tbtMs": 0,
+          "fcpMs": 2912.054,
+          "recommendations": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "savingsMs": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

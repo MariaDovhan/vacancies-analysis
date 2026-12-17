@@ -1,0 +1,111 @@
+{
+  "timestamp": "2026-12-17T21:26:01.798Z",
+  "rowCounts": {
+    "local.AnalyticsMetric": 194240,
+    "local.AnalyticsSnapshot": 5790,
+    "local.Company": 185,
+    "local.Currency": 3,
+    "local.EmploymentType": 2,
+    "local.Experience": 5,
+    "local.LocationFormat": 3,
+    "local.MarketProfile": 36721,
+    "local.MarketProfileRequirement": 153367,
+    "local.Profession": 16,
+    "local.Requirement": 42,
+    "local.RequirementAlias": 79,
+    "local.Source": 1,
+    "local.Vacancy": 229,
+    "local.VacancyRequirement": 404,
+    "local.VacancySourceRecord": 315,
+    "local._prisma_migrations": 1
+  },
+  "explains": {
+    "analytics_recent_vacancies": {
+      "sql": "SELECT id, \"professionId\", \"experienceId\", \"createdAt\" FROM \"Vacancy\" WHERE \"createdAt\" >= NOW() - INTERVAL '30 days'",
+      "plan": [
+        "Seq Scan on \"Vacancy\"  (cost=0.00..32.01 rows=229 width=20) (actual time=0.014..0.154 rows=229 loops=1)",
+        "  Filter: (\"createdAt\" >= (now() - '30 days'::interval))",
+        "  Buffers: shared hit=28",
+        "Planning:",
+        "  Buffers: shared hit=13",
+        "Planning Time: 0.269 ms",
+        "Execution Time: 0.183 ms"
+      ]
+    },
+    "market_dictionaries_professions": {
+      "sql": "SELECT id, name FROM \"Profession\" ORDER BY name ASC",
+      "plan": [
+        "Index Scan using \"Profession_name_key\" on \"Profession\"  (cost=0.15..67.20 rows=1270 width=36) (actual time=0.017..0.021 rows=16 loops=1)",
+        "  Buffers: shared hit=2",
+        "Planning:",
+        "  Buffers: shared hit=21",
+        "Planning Time: 0.223 ms",
+        "Execution Time: 0.047 ms"
+      ]
+    },
+    "market_profile_vacancies": {
+      "sql": "SELECT v.id, v.title, v.\"createdAt\" FROM \"Vacancy\" v WHERE v.\"professionId\" = 1 AND v.\"experienceId\" = 1 ORDER BY v.\"createdAt\" DESC LIMIT 50",
+      "plan": [
+        "Limit  (cost=17.99..18.00 rows=5 width=43) (actual time=0.207..0.213 rows=22 loops=1)",
+        "  Buffers: shared hit=6",
+        "  ->  Sort  (cost=17.99..18.00 rows=5 width=43) (actual time=0.204..0.207 rows=22 loops=1)",
+        "        Sort Key: \"createdAt\" DESC",
+        "        Sort Method: quicksort  Memory: 26kB",
+        "        Buffers: shared hit=6",
+        "        ->  Bitmap Heap Scan on \"Vacancy\" v  (cost=4.20..17.93 rows=5 width=43) (actual time=0.048..0.059 rows=22 loops=1)",
+        "              Recheck Cond: ((\"professionId\" = 1) AND (\"experienceId\" = 1))",
+        "              Heap Blocks: exact=2",
+        "              Buffers: shared hit=3",
+        "              ->  Bitmap Index Scan on \"Vacancy_professionId_experienceId_idx\"  (cost=0.00..4.19 rows=5 width=0) (actual time=0.030..0.031 rows=64 loops=1)",
+        "                    Index Cond: ((\"professionId\" = 1) AND (\"experienceId\" = 1))",
+        "                    Buffers: shared hit=1",
+        "Planning:",
+        "  Buffers: shared hit=39",
+        "Planning Time: 0.801 ms",
+        "Execution Time: 0.334 ms"
+      ]
+    },
+    "market_profile_requirements": {
+      "sql": "SELECT r.name, COUNT(*)::int AS cnt FROM \"VacancyRequirement\" vr JOIN \"Requirement\" r ON r.id = vr.\"requirementId\" JOIN \"Vacancy\" v ON v.id = vr.\"vacancyId\" WHERE v.\"professionId\" = 1 AND v.\"experienceId\" = 1 GROUP BY r.name ORDER BY cnt DESC LIMIT 20",
+      "plan": [
+        "Limit  (cost=28.27..28.29 rows=9 width=11) (actual time=0.646..0.651 rows=4 loops=1)",
+        "  Buffers: shared hit=164",
+        "  ->  Sort  (cost=28.27..28.29 rows=9 width=11) (actual time=0.644..0.648 rows=4 loops=1)",
+        "        Sort Key: ((count(*))::integer) DESC",
+        "        Sort Method: quicksort  Memory: 25kB",
+        "        Buffers: shared hit=164",
+        "        ->  GroupAggregate  (cost=27.95..28.13 rows=9 width=11) (actual time=0.556..0.575 rows=4 loops=1)",
+        "              Group Key: r.name",
+        "              Buffers: shared hit=161",
+        "              ->  Sort  (cost=27.95..27.97 rows=9 width=7) (actual time=0.541..0.550 rows=76 loops=1)",
+        "                    Sort Key: r.name",
+        "                    Sort Method: quicksort  Memory: 26kB",
+        "                    Buffers: shared hit=161",
+        "                    ->  Nested Loop  (cost=18.14..27.80 rows=9 width=7) (actual time=0.132..0.454 rows=76 loops=1)",
+        "                          Buffers: shared hit=158",
+        "                          ->  Hash Join  (cost=18.00..26.12 rows=9 width=4) (actual time=0.112..0.242 rows=76 loops=1)",
+        "                                Hash Cond: (vr.\"vacancyId\" = v.id)",
+        "                                Buffers: shared hit=6",
+        "                                ->  Seq Scan on \"VacancyRequirement\" vr  (cost=0.00..7.04 rows=404 width=8) (actual time=0.014..0.059 rows=404 loops=1)",
+        "                                      Buffers: shared hit=3",
+        "                                ->  Hash  (cost=17.93..17.93 rows=5 width=4) (actual time=0.066..0.067 rows=22 loops=1)",
+        "                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB",
+        "                                      Buffers: shared hit=3",
+        "                                      ->  Bitmap Heap Scan on \"Vacancy\" v  (cost=4.20..17.93 rows=5 width=4) (actual time=0.042..0.050 rows=22 loops=1)",
+        "                                            Recheck Cond: ((\"professionId\" = 1) AND (\"experienceId\" = 1))",
+        "                                            Heap Blocks: exact=2",
+        "                                            Buffers: shared hit=3",
+        "                                            ->  Bitmap Index Scan on \"Vacancy_professionId_experienceId_idx\"  (cost=0.00..4.19 rows=5 width=0) (actual time=0.028..0.029 rows=64 loops=1)",
+        "                                                  Index Cond: ((\"professionId\" = 1) AND (\"experienceId\" = 1))",
+        "                                                  Buffers: shared hit=1",
+        "                          ->  Index Scan using \"Requirement_pkey\" on \"Requirement\" r  (cost=0.14..0.19 rows=1 width=11) (actual time=0.002..0.002 rows=1 loops=76)",
+        "                                Index Cond: (id = vr.\"requirementId\")",
+        "                                Buffers: shared hit=152",
+        "Planning:",
+        "  Buffers: shared hit=63 read=5",
+        "Planning Time: 20.103 ms",
+        "Execution Time: 0.984 ms"
+      ]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "sha": "8e7a20e9ddb66bc4b857697399aea81ce1c70ea0",
+  "timestamp": "2026-12-17T21:08:53.262Z",
+  "scenarios": {
+    "smoke_1vu_1m": {
+      "durationMs": 61763,
+      "cpuTimeSec": 14.09,
+      "cpuAvgPct": 22.57,
+      "cpuPeakPct": 94.36,
+      "ramAvgMb": 164.88,
+      "ramPeakMb": 205.32,
+      "cpuProfileFile": "scripts/perf/profile-smoke_1vu_1m.cpuprofile",
+      "heapProfileFile": "scripts/perf/profile-smoke_1vu_1m.heapprofile",
+      "topCpuFunctions": [],
+      "topHeapFunctions": []
+    },
+    "load_5vu_5m": {
+      "durationMs": 301998,
+      "cpuTimeSec": 100.16,
+      "cpuAvgPct": 32.91,
+      "cpuPeakPct": 114.33,
+      "ramAvgMb": 312.83,
+      "ramPeakMb": 405.52,
+      "cpuProfileFile": "scripts/perf/profile-load_5vu_5m.cpuprofile",
+      "heapProfileFile": "scripts/perf/profile-load_5vu_5m.heapprofile",
+      "topCpuFunctions": [],
+      "topHeapFunctions": []
+    },
+    "stress_5_to_10vu": {
+      "durationMs": 330782,
+      "cpuTimeSec": 103.83,
+      "cpuAvgPct": 30.93,
+      "cpuPeakPct": 134.67,
+      "ramAvgMb": 377.04,
+      "ramPeakMb": 423.79,
+      "cpuProfileFile": "scripts/perf/profile-stress_5_to_10vu.cpuprofile",
+      "heapProfileFile": "scripts/perf/profile-stress_5_to_10vu.heapprofile",
+      "topCpuFunctions": [],
+      "topHeapFunctions": []
+    }
+  }
+}

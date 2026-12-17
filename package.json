@@ -21,7 +21,9 @@
     "test:full": "docker compose up -d --wait postgres && npm run prisma:generate -w @vacancies-analysis/backend && npm run prisma:migrate -w @vacancies-analysis/backend && npm run prisma:seed -w @vacancies-analysis/backend && npm test",
     "check": "npm run format:check && npm run check:encoding && npm run lint && npm run test && npm run build",
     "start:backend": "npm run start:dev -w @vacancies-analysis/backend",
-    "start:frontend": "npm run dev -w @vacancies-analysis/frontend"
+    "start:frontend": "npm run dev -w @vacancies-analysis/frontend",
+    "load": "node scripts/perf/run-load.mjs",
+    "profile": "node scripts/perf/run-profile.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
