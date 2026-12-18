@@ -22,7 +22,11 @@ function createMockLogger(): AppLoggerService {
 describe('IngestionService', () => {
   function setup() {
     const jobicoAdapter = {
-      fetchAndParseFeed: vi.fn().mockResolvedValue([{ externalId: '1' }]),
+      fetchRawFeed: vi
+        .fn()
+        .mockResolvedValue(
+          '<jobs><job><id>1</id><url>https://jobico.io/1</url><title>Node.js</title><company>Acme</company><pubDate>2026-06-15T12:00:00Z</pubDate></job><job><id></id><title>Bad1</title></job><job><id></id><title>Bad2</title></job></jobs>',
+        ),
     } as unknown as JobicoAdapter;
 
     const dictionaryService = {
@@ -31,7 +35,14 @@ describe('IngestionService', () => {
         name: 'jobico',
         feedUrl: 'https://source.example.com/feed.xml',
       }),
-      getLookup: vi.fn().mockResolvedValue({}),
+      getLookup: vi.fn().mockResolvedValue({
+        professionsByName: new Map([['Other', 1]]),
+        experiencesByName: new Map([['Middle', 1]]),
+        currenciesByCode: new Map([['USD', 1]]),
+        employmentTypesByCode: new Map(),
+        locationFormatsByCode: new Map(),
+        requirementsByAlias: new Map(),
+      }),
     } as unknown as DictionaryService;
 
     const normalizationService = {
@@ -89,7 +100,7 @@ describe('IngestionService', () => {
 
     const summary = await service.importFromSource('jobico');
 
-    expect(jobicoAdapter.fetchAndParseFeed).toHaveBeenCalledWith(
+    expect(jobicoAdapter.fetchRawFeed).toHaveBeenCalledWith(
       'https://config.example.com/jobico.xml',
     );
     expect(summary).toEqual({
@@ -125,9 +136,7 @@ describe('IngestionService', () => {
 
     expect(summary.businessProcessId).toBe('bp-123');
     expect(summary.source).toBe('dou');
-    expect(jobicoAdapter.fetchAndParseFeed).toHaveBeenCalledWith(
-      'https://dou.example.com/feed.xml',
-    );
+    expect(jobicoAdapter.fetchRawFeed).toHaveBeenCalledWith('https://dou.example.com/feed.xml');
   });
 
   it('reuses existing process context when source is already set and skips event when emitCompletionEvent is false', async () => {
@@ -158,7 +167,7 @@ describe('IngestionService', () => {
     await expect(service.importFromSource('bad')).rejects.toThrow(ValidationAppError);
     expect(eventBus.emitIngestionCompleted).not.toHaveBeenCalled();
 
-    vi.mocked(jobicoAdapter.fetchAndParseFeed).mockRejectedValueOnce(
+    vi.mocked(jobicoAdapter.fetchRawFeed).mockRejectedValueOnce(
       new SourceUnavailableError('Feed down'),
     );
     await expect(service.importFromSource('jobico')).rejects.toThrow(SourceUnavailableError);

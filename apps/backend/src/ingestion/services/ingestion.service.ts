@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { IngestionOrchestrator } from '@vacancies-analysis/ingestion-core';
 import { AppConfigService } from '../../common/config/app-config.service';
 import { ProcessContextService } from '../../common/context/process-context.service';
 import { DomainEventBusService } from '../../common/events/domain-event-bus.service';
@@ -46,31 +47,38 @@ export class IngestionService {
         source: sourceName,
       });
 
+      const orchestrator = new IngestionOrchestrator({
+        feedFetcher: {
+          fetchRawFeed: (url) => this.jobicoAdapter.fetchRawFeed(url),
+        },
+        logger: this.logger,
+        repository: {
+          resolveSource: (name) => this.dictionaryService.resolveSource(name),
+          getDictionaryLookup: async () => {
+            const lookup = await this.dictionaryService.getLookup();
+            return {
+              ...lookup,
+              requirementsByAlias: new Map(
+                (lookup.requirementAliases ?? []).map((a) => [a.alias, a.requirementId]),
+              ),
+            };
+          },
+          persistBatch: async (sourceId, validVacancies) => {
+            const persisted = await this.repository.persistImportBatch(sourceId, validVacancies);
+            return {
+              createdCount: persisted.createdCount,
+              updatedCount: persisted.updatedCount,
+              importedAt: persisted.batchCreatedAt,
+            };
+          },
+        },
+      });
+
       const source = await this.dictionaryService.resolveSource(sourceName);
-      const feedUrl =
-        source.name.toLowerCase() === 'jobico' ? this.config.jobicoFeedUrl : source.feedUrl;
+      const feedUrlOverride =
+        source.name.toLowerCase() === 'jobico' ? this.config.jobicoFeedUrl : undefined;
 
-      // Fetching, XML parsing, and normalization are performed outside DB transaction
-      const rawItems = await this.jobicoAdapter.fetchAndParseFeed(feedUrl);
-      const lookup = await this.dictionaryService.getLookup();
-      const normalized = this.normalizationService.normalizeBatch(rawItems, lookup);
-
-      // Two-phase persistence and linking occur inside repository transaction
-      const persisted = await this.repository.persistImportBatch(
-        source.id,
-        normalized.validVacancies,
-      );
-
-      const summary: ImportSummary = {
-        businessProcessId: bpId,
-        source: source.name,
-        totalFetched: normalized.totalParsed,
-        validCount: normalized.validVacancies.length,
-        createdCount: persisted.createdCount,
-        updatedCount: persisted.updatedCount,
-        skippedInvalid: normalized.skippedInvalid,
-        importedAt: persisted.batchCreatedAt,
-      };
+      const summary = await orchestrator.runImport(sourceName, bpId, feedUrlOverride);
 
       this.logger.info('IngestionService', 'Completed vacancy import process', {
         ...summary,
@@ -80,8 +88,8 @@ export class IngestionService {
       if (options.emitCompletionEvent !== false && this.eventBus) {
         await this.eventBus.emitIngestionCompleted({
           source: source.name,
-          createdCount: persisted.createdCount,
-          updatedCount: persisted.updatedCount,
+          createdCount: summary.createdCount,
+          updatedCount: summary.updatedCount,
         });
       }
 
