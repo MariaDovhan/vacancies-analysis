@@ -1,14 +1,16 @@
+import { parseJobicoXml } from './jobico-xml-parser';
 import { FeedFetcherPort, IngestionRepositoryPort, LoggerPort } from './ports';
 import { IngestionImportSummary } from './types';
+import { normalizeVacancyBatch } from './vacancy-normalizer';
 
-export interface IngestionOrchestratorDeps<TRawItem = unknown> {
-  feedFetcher: FeedFetcherPort<TRawItem>;
-  repository: IngestionRepositoryPort<TRawItem>;
+export interface IngestionOrchestratorDeps {
+  feedFetcher: FeedFetcherPort;
+  repository: IngestionRepositoryPort;
   logger: LoggerPort;
 }
 
-export class IngestionOrchestrator<TRawItem = unknown> {
-  constructor(private readonly deps: IngestionOrchestratorDeps<TRawItem>) {}
+export class IngestionOrchestrator {
+  constructor(private readonly deps: IngestionOrchestratorDeps) {}
 
   async runImport(
     sourceName: string,
@@ -23,17 +25,21 @@ export class IngestionOrchestrator<TRawItem = unknown> {
     const source = await this.deps.repository.resolveSource(sourceName);
     const feedUrl = feedUrlOverride ?? source.feedUrl;
 
-    const rawItems = await this.deps.feedFetcher.fetchAndParseFeed(feedUrl);
-    const persisted = await this.deps.repository.normalizeAndPersist(source.id, rawItems);
+    const rawXml = await this.deps.feedFetcher.fetchRawFeed(feedUrl);
+    const rawItems = parseJobicoXml(rawXml);
+    const lookup = await this.deps.repository.getDictionaryLookup();
+    const normalized = normalizeVacancyBatch(rawItems, lookup);
+
+    const persisted = await this.deps.repository.persistBatch(source.id, normalized.validVacancies);
 
     return {
       businessProcessId,
       source: source.name,
-      totalFetched: persisted.totalParsed ?? rawItems.length,
-      validCount: persisted.validCount,
+      totalFetched: normalized.totalParsed,
+      validCount: normalized.validVacancies.length,
       createdCount: persisted.createdCount,
       updatedCount: persisted.updatedCount,
-      skippedInvalid: persisted.skippedInvalid,
+      skippedInvalid: normalized.skippedInvalid,
       importedAt: persisted.importedAt ?? new Date(),
     };
   }

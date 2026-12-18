@@ -8,5 +8,8 @@
     "build": "tsc -p tsconfig.json",
     "lint": "eslint src",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1"
   }
 }

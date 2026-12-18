@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { IngestionOrchestrator } from '../../../../../packages/ingestion-core/src';
+import { IngestionOrchestrator } from '@vacancies-analysis/ingestion-core';
 import { AppConfigService } from '../../common/config/app-config.service';
 import { ProcessContextService } from '../../common/context/process-context.service';
 import { DomainEventBusService } from '../../common/events/domain-event-bus.service';
@@ -48,21 +48,16 @@ export class IngestionService {
       });
 
       const orchestrator = new IngestionOrchestrator({
-        feedFetcher: this.jobicoAdapter,
+        feedFetcher: {
+          fetchRawFeed: (url) => this.jobicoAdapter.fetchRawFeed(url),
+        },
         logger: this.logger,
         repository: {
           resolveSource: (name) => this.dictionaryService.resolveSource(name),
-          normalizeAndPersist: async (sourceId, rawItems) => {
-            const lookup = await this.dictionaryService.getLookup();
-            const normalized = this.normalizationService.normalizeBatch(rawItems, lookup);
-            const persisted = await this.repository.persistImportBatch(
-              sourceId,
-              normalized.validVacancies,
-            );
+          getDictionaryLookup: () => this.dictionaryService.getLookup(),
+          persistBatch: async (sourceId, validVacancies) => {
+            const persisted = await this.repository.persistImportBatch(sourceId, validVacancies);
             return {
-              totalParsed: normalized.totalParsed,
-              validCount: normalized.validVacancies.length,
-              skippedInvalid: normalized.skippedInvalid,
               createdCount: persisted.createdCount,
               updatedCount: persisted.updatedCount,
               importedAt: persisted.batchCreatedAt,

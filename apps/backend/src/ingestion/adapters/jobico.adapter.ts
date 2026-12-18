@@ -54,6 +54,10 @@ export class JobicoAdapter {
     });
   }
 
+  async fetchRawFeed(feedUrl: string): Promise<string> {
+    return this.fetchWithRetry(feedUrl);
+  }
+
   async fetchAndParseFeed(feedUrl: string): Promise<RawJobFeedItem[]> {
     const xml = await this.fetchWithRetry(feedUrl);
     return this.parseXml(xml);
