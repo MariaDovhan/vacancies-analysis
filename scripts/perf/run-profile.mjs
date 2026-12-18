@@ -9,7 +9,18 @@ const PERF_DIR = path.join(ROOT, 'scripts', 'perf');
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 const SCENARIOS = ['smoke_1vu_1m', 'load_5vu_5m', 'stress_5_to_10vu'];
 
-function getCommitSha() {
+async function getCommitSha() {
+  if (process.env.BASE_URL) {
+    try {
+      const res = await fetch(`${BASE_URL}/version`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.sha && data.sha !== 'unknown') return data.sha;
+      }
+    } catch {
+      // fallback to local git sha
+    }
+  }
   return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 }
 
@@ -121,7 +132,7 @@ function summarizeHeapProfile(filePath) {
 }
 
 async function main() {
-  const sha = getCommitSha();
+  const sha = await getCommitSha();
   const summary = {
     sha,
     timestamp: new Date().toISOString(),

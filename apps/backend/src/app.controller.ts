@@ -15,7 +15,7 @@ export class AppController {
   @Get('version')
   getVersion(): { sha: string } {
     return {
-      sha: process.env.COMMIT_SHA ?? 'unknown',
+      sha: process.env.COMMIT_SHA || process.env.RENDER_GIT_COMMIT || 'unknown',
     };
   }
 }

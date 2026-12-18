@@ -13,7 +13,18 @@ const DATABASE_URL =
 const SCENARIOS = ['smoke_1vu_1m', 'load_5vu_5m', 'stress_5_to_10vu'];
 const REPEATS = 3;
 
-function getCommitSha() {
+async function getCommitSha() {
+  if (process.env.BASE_URL) {
+    try {
+      const res = await fetch(`${BASE_URL}/version`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.sha && data.sha !== 'unknown') return data.sha;
+      }
+    } catch {
+      // fallback to local git sha
+    }
+  }
   return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 }
 
@@ -135,7 +146,7 @@ function calcStats(values) {
 }
 
 async function main() {
-  const sha = getCommitSha();
+  const sha = await getCommitSha();
   console.log(`Starting baseline load tests for SHA: ${sha}`);
 
   const backend = spawn('node', ['apps/backend/dist/apps/backend/src/main.js'], {
