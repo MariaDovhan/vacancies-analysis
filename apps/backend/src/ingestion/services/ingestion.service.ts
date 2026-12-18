@@ -54,7 +54,15 @@ export class IngestionService {
         logger: this.logger,
         repository: {
           resolveSource: (name) => this.dictionaryService.resolveSource(name),
-          getDictionaryLookup: () => this.dictionaryService.getLookup(),
+          getDictionaryLookup: async () => {
+            const lookup = await this.dictionaryService.getLookup();
+            return {
+              ...lookup,
+              requirementsByAlias: new Map(
+                (lookup.requirementAliases ?? []).map((a) => [a.alias, a.requirementId]),
+              ),
+            };
+          },
           persistBatch: async (sourceId, validVacancies) => {
             const persisted = await this.repository.persistImportBatch(sourceId, validVacancies);
             return {

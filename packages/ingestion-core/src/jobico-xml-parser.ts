@@ -39,7 +39,10 @@ export function parseJobicoXml(xml: string): RawJobFeedItem[] {
   }
 
   const parsed = xmlParser.parse(xml) as Record<string, unknown>;
-  const root = (parsed.jobs ?? parsed.rss ?? parsed.feed ?? parsed) as Record<string, unknown>;
+  const root = (parsed.jobs ?? parsed.source ?? parsed.rss ?? parsed.feed ?? parsed) as Record<
+    string,
+    unknown
+  >;
   const rawList = root?.job ?? root?.item ?? root?.entry;
   if (!rawList) {
     return [];
