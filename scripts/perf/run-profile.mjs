@@ -2,6 +2,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { performance } from 'node:perf_hooks';
 
 const ROOT = process.cwd();
 const PERF_DIR = path.join(ROOT, 'scripts', 'perf');
@@ -189,10 +190,17 @@ async function main() {
 
     const cpuPath = path.join(PERF_DIR, cpuName);
     const heapPath = path.join(PERF_DIR, heapName);
+    const cpuTimeSec = +(cpuTimeEnd - cpuTimeStart).toFixed(2);
+    const durationSec = +(durationMs / 1000).toFixed(2);
+    const ioWaitSec = +Math.max(0, durationSec - cpuTimeSec).toFixed(2);
+    const ioWaitPct = durationSec > 0 ? +((ioWaitSec / durationSec) * 100).toFixed(2) : 0;
 
     summary.scenarios[mode] = {
       durationMs,
-      cpuTimeSec: +(cpuTimeEnd - cpuTimeStart).toFixed(2),
+      durationSec,
+      cpuTimeSec,
+      ioWaitSec,
+      ioWaitPct,
       cpuAvgPct: cpuSamples.length
         ? +(cpuSamples.reduce((a, b) => a + b, 0) / cpuSamples.length).toFixed(2)
         : 0,
@@ -208,8 +216,52 @@ async function main() {
     };
   }
 
+  summary.ioBreakdown = await measureIoBreakdown();
+
   fs.writeFileSync(path.join(PERF_DIR, 'profile-summary.json'), JSON.stringify(summary, null, 2));
   console.log('\nSaved scripts/perf/profile-summary.json');
+}
+
+async function measureIoBreakdown() {
+  const feedUrl = process.env.JOBICO_FEED_URL || 'https://jobico.com/feed.xml';
+  const result = { feedFetchMs: null, dbQueriesMs: {} };
+
+  try {
+    const t0 = performance.now();
+    const res = await fetch(feedUrl);
+    await res.text();
+    result.feedFetchMs = +(performance.now() - t0).toFixed(2);
+  } catch (err) {
+    result.feedFetchError = err.message;
+  }
+
+  const dbEndpoints = [
+    ['analytics', `${BASE_URL}/api/analytics`],
+    ['dictionaries', `${BASE_URL}/api/market/dictionaries`],
+    ['profile', `${BASE_URL}/api/market/profiles/1/1`],
+  ];
+
+  const backend = spawn('node', ['apps/backend/dist/apps/backend/src/main.js'], {
+    cwd: ROOT,
+    env: process.env,
+    stdio: 'ignore',
+  });
+
+  try {
+    await waitForBackend();
+    for (const [name, url] of dbEndpoints) {
+      const t0 = performance.now();
+      await fetch(url);
+      result.dbQueriesMs[name] = +(performance.now() - t0).toFixed(2);
+    }
+  } catch (err) {
+    result.dbQueryError = err.message;
+  } finally {
+    backend.kill('SIGINT');
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+
+  return result;
 }
 
 main().catch((err) => {

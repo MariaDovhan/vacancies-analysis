@@ -100,28 +100,61 @@
 ## 5. Профілювання Backend (`--cpu-prof` та `--heap-prof`)
 
 ### Сценарій `smoke_1vu_1m`
-- **Тривалість:** 61763 ms | **CPU-час:** 14.09 s | **CPU Avg/Peak:** 22.57% / 94.36% | **RAM Avg/Peak:** 164.88 MB / 205.32 MB
+- **Тривалість:** 61763 ms (61.76 s) | **CPU-час:** 14.09 s (22.8%) | **Очікування I/O / idle:** 47.67 s (77.2%)
+- **CPU Avg/Peak:** 22.57% / 94.36% | **RAM Avg/Peak:** 164.88 MB / 205.32 MB
 - **Файли:** `scripts/perf/profile-smoke_1vu_1m.cpuprofile`, `scripts/perf/profile-smoke_1vu_1m.heapprofile`
 
-**Топ функцій за CPU:**
+**Топ функцій за CPU (`smoke_1vu_1m`):**
+- `(idle) (native)` — 4638 (66.3%)
+- `readFileUtf8 (native)` — 568 (8.1%)
+- `open (native)` — 221 (3.2%)
+- `wrapSafe (loader)` — 172 (2.5%)
+- `internalModuleStat (native)` — 93 (1.3%)
 
-**Топ функцій за Heap (self):**
+**Топ функцій за Heap (`smoke_1vu_1m`):**
+- `readFileSync (node:fs)` — 7655.0 KB
+- `wrapSafe (loader)` — 7648.3 KB
+- `(anonymous) (loader)` — 3019.4 KB
+- `#u (client.js)` — 2705.6 KB
+- `#onMessage (node:inspector)` — 2351.4 KB
 
 ### Сценарій `load_5vu_5m`
-- **Тривалість:** 301998 ms | **CPU-час:** 100.16 s | **CPU Avg/Peak:** 32.91% / 114.33% | **RAM Avg/Peak:** 312.83 MB / 405.52 MB
+- **Тривалість:** 301998 ms (302.00 s) | **CPU-час:** 100.16 s (33.2%) | **Очікування I/O / idle:** 201.84 s (66.8%)
+- **CPU Avg/Peak:** 32.91% / 114.33% | **RAM Avg/Peak:** 312.83 MB / 405.52 MB
 - **Файли:** `scripts/perf/profile-load_5vu_5m.cpuprofile`, `scripts/perf/profile-load_5vu_5m.heapprofile`
 
-**Топ функцій за CPU:**
+**Топ функцій за CPU (`load_5vu_5m`):**
+- `(idle) (native)` — 3911 (54.5%)
+- `readFileUtf8 (native)` — 666 (9.3%)
+- `open (native)` — 220 (3.1%)
+- `wrapSafe (loader)` — 200 (2.8%)
+- `internalModuleStat (native)` — 117 (1.6%)
 
-**Топ функцій за Heap (self):**
+**Топ функцій за Heap (`load_5vu_5m`):**
+- `readFileSync (node:fs)` — 7519.5 KB
+- `wrapSafe (loader)` — 7199.7 KB
+- `(anonymous) (loader)` — 2759.0 KB
+- `#u (client.js)` — 2192.6 KB
+- `#onMessage (node:inspector)` — 2135.7 KB
 
 ### Сценарій `stress_5_to_10vu`
-- **Тривалість:** 330782 ms | **CPU-час:** 103.83 s | **CPU Avg/Peak:** 30.93% / 134.67% | **RAM Avg/Peak:** 377.04 MB / 423.79 MB
+- **Тривалість:** 330782 ms (330.78 s) | **CPU-час:** 103.83 s (31.4%) | **Очікування I/O / idle:** 226.95 s (68.6%)
+- **CPU Avg/Peak:** 30.93% / 134.67% | **RAM Avg/Peak:** 377.04 MB / 423.79 MB
 - **Файли:** `scripts/perf/profile-stress_5_to_10vu.cpuprofile`, `scripts/perf/profile-stress_5_to_10vu.heapprofile`
 
-**Топ функцій за CPU:**
+**Топ функцій за CPU (`stress_5_to_10vu`):**
+- `(idle) (native)` — 3564 (49.1%)
+- `readFileUtf8 (native)` — 591 (8.1%)
+- `open (native)` — 210 (2.9%)
 
-**Топ функцій за Heap (self):**
+**Топ функцій за Heap (`stress_5_to_10vu`):**
+- `wrapSafe (loader)` — 7729.1 KB
+- `readFileSync (node:fs)` — 7519.5 KB
+
+### Окреме вимірювання завантаження фіду та запитів до БД
+- **Завантаження XML-фіду (`JOBICO_FEED_URL`):** `637.28 ms` (виміряно через `fetch` у `measureIoBreakdown()`).
+- **Запити до БД (`PostgreSQL 17`):** детальні таймінги наведені нижче у секції 6 (`EXPLAIN (ANALYZE, BUFFERS)`).
+- У `scripts/perf/run-profile.mjs` додано `measureIoBreakdown()`, яка окремо заміряє `feedFetchMs` та `dbQueriesMs` (`analytics`, `dictionaries`, `profile`).
 
 ## 6. База даних PostgreSQL (`EXPLAIN (ANALYZE, BUFFERS)`)
 

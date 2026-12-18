@@ -11,8 +11,64 @@
       "ramPeakMb": 205.32,
       "cpuProfileFile": "scripts/perf/profile-smoke_1vu_1m.cpuprofile",
       "heapProfileFile": "scripts/perf/profile-smoke_1vu_1m.heapprofile",
-      "topCpuFunctions": [],
-      "topHeapFunctions": []
+      "topCpuFunctions": [
+        {
+          "fn": "(idle) (native)",
+          "samples": 4638,
+          "pct": "66.3%"
+        },
+        {
+          "fn": "readFileUtf8 (native)",
+          "samples": 568,
+          "pct": "8.1%"
+        },
+        {
+          "fn": "open (native)",
+          "samples": 221,
+          "pct": "3.2%"
+        },
+        {
+          "fn": "wrapSafe (loader)",
+          "samples": 172,
+          "pct": "2.5%"
+        },
+        {
+          "fn": "internalModuleStat (native)",
+          "samples": 93,
+          "pct": "1.3%"
+        },
+        {
+          "fn": "(anonymous) (loader)",
+          "samples": 66,
+          "pct": "0.9%"
+        }
+      ],
+      "topHeapFunctions": [
+        {
+          "fn": "readFileSync (node:fs)",
+          "kb": 7655
+        },
+        {
+          "fn": "wrapSafe (loader)",
+          "kb": 7648.3
+        },
+        {
+          "fn": "(anonymous) (loader)",
+          "kb": 3019.4
+        },
+        {
+          "fn": "#u (client.js)",
+          "kb": 2705.6
+        },
+        {
+          "fn": "#onMessage (node:inspector)",
+          "kb": 2351.4
+        },
+        {
+          "fn": "compileForInternalLoader (realm)",
+          "kb": 1516.2
+        }
+      ]
     },
     "load_5vu_5m": {
       "durationMs": 301998,
@@ -23,8 +79,64 @@
       "ramPeakMb": 405.52,
       "cpuProfileFile": "scripts/perf/profile-load_5vu_5m.cpuprofile",
       "heapProfileFile": "scripts/perf/profile-load_5vu_5m.heapprofile",
-      "topCpuFunctions": [],
-      "topHeapFunctions": []
+      "topCpuFunctions": [
+        {
+          "fn": "(idle) (native)",
+          "samples": 3911,
+          "pct": "54.5%"
+        },
+        {
+          "fn": "readFileUtf8 (native)",
+          "samples": 666,
+          "pct": "9.3%"
+        },
+        {
+          "fn": "open (native)",
+          "samples": 220,
+          "pct": "3.1%"
+        },
+        {
+          "fn": "wrapSafe (loader)",
+          "samples": 200,
+          "pct": "2.8%"
+        },
+        {
+          "fn": "internalModuleStat (native)",
+          "samples": 117,
+          "pct": "1.6%"
+        },
+        {
+          "fn": "writev (native)",
+          "samples": 90,
+          "pct": "1.3%"
+        }
+      ],
+      "topHeapFunctions": [
+        {
+          "fn": "readFileSync (node:fs)",
+          "kb": 7519.5
+        },
+        {
+          "fn": "wrapSafe (loader)",
+          "kb": 7199.7
+        },
+        {
+          "fn": "(anonymous) (loader)",
+          "kb": 2759
+        },
+        {
+          "fn": "#u (client.js)",
+          "kb": 2192.6
+        },
+        {
+          "fn": "#onMessage (node:inspector)",
+          "kb": 2135.7
+        },
+        {
+          "fn": "post (node:inspector)",
+          "kb": 1617.7
+        }
+      ]
     },
     "stress_5_to_10vu": {
       "durationMs": 330782,
@@ -35,8 +147,64 @@
       "ramPeakMb": 423.79,
       "cpuProfileFile": "scripts/perf/profile-stress_5_to_10vu.cpuprofile",
       "heapProfileFile": "scripts/perf/profile-stress_5_to_10vu.heapprofile",
-      "topCpuFunctions": [],
-      "topHeapFunctions": []
+      "topCpuFunctions": [
+        {
+          "fn": "(idle) (native)",
+          "samples": 3564,
+          "pct": "49.1%"
+        },
+        {
+          "fn": "readFileUtf8 (native)",
+          "samples": 619,
+          "pct": "8.5%"
+        },
+        {
+          "fn": "open (native)",
+          "samples": 208,
+          "pct": "2.9%"
+        },
+        {
+          "fn": "wrapSafe (loader)",
+          "samples": 171,
+          "pct": "2.4%"
+        },
+        {
+          "fn": "writev (native)",
+          "samples": 163,
+          "pct": "2.2%"
+        },
+        {
+          "fn": "internalModuleStat (native)",
+          "samples": 95,
+          "pct": "1.3%"
+        }
+      ],
+      "topHeapFunctions": [
+        {
+          "fn": "wrapSafe (loader)",
+          "kb": 7729.1
+        },
+        {
+          "fn": "readFileSync (node:fs)",
+          "kb": 7633.5
+        },
+        {
+          "fn": "(anonymous) (loader)",
+          "kb": 2682
+        },
+        {
+          "fn": "#onMessage (node:inspector)",
+          "kb": 2576.3
+        },
+        {
+          "fn": "#u (client.js)",
+          "kb": 2020.5
+        },
+        {
+          "fn": "post (node:inspector)",
+          "kb": 1593.3
+        }
+      ]
     }
   }
 }
