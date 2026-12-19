@@ -52,6 +52,8 @@ jobs:
           file: apps/frontend/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.frontend }}:${{ github.sha }}
+          build-args: |
+            VITE_API_URL=${{ vars.VITE_API_URL }}
 
   deploy-staging:
     name: Deploy to Staging (Render)
