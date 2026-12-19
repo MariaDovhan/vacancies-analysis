@@ -289,7 +289,7 @@ describe('PostgreSQL Integration Tests', () => {
     createdCompanyNames.push(company.name);
 
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-06-15T12:00:00.000Z'));
+    vi.setSystemTime(new Date());
     try {
       const now = Date.now();
       const exactBoundary = new Date(now - 30 * 24 * 60 * 60 * 1000); // exactly 30d ago (>=)
