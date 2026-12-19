@@ -83,7 +83,7 @@ export class ApiError extends Error {
 
 function getBaseUrl(): string {
   const configured = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
-    ?.VITE_API_BASE_URL;
+    ?.VITE_API_URL;
   if (typeof configured === 'string' && configured.trim().length > 0) {
     return configured.trim().replace(/\/+$/, '');
   }
