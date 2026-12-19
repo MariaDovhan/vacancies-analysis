@@ -10,6 +10,9 @@ RUN npm ci --workspace=@vacancies-analysis/frontend --include-workspace-root
 
 COPY apps/frontend apps/frontend
 
+ARG VITE_API_URL
+ENV VITE_API_URL=${VITE_API_URL}
+
 RUN npm run build -w @vacancies-analysis/frontend
 
 FROM nginx:alpine AS runner
